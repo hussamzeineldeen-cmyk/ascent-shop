@@ -1,0 +1,40 @@
+{
+  "home": {
+    "eyebrow": "أسينت شوب · نموذج المرحلة الأولى",
+    "title": "تجربة تخصيص القميص والطلب الكاملة",
+    "description": "اختر اللون والمقاس، أضف تصميماً أمامياً، راجع السعر بالدولار أو الدينار العراقي، وأرسل طلب الدفع عند الاستلام.",
+    "commerceStatus": "اتصال المتجر"
+  },
+  "poc": {
+    "productTitle": "تيشيرت أسينت الثقيل",
+    "currencyLabel": "العملة",
+    "colorLabel": "اللون",
+    "black": "أسود داكن",
+    "white": "أبيض نقي",
+    "sizeLabel": "المقاس",
+    "designLabel": "التصميم الأمامي",
+    "tierLabel": "حجم التصميم",
+    "tierSmall": "صغير (+$2)",
+    "tierMedium": "متوسط (+$4)",
+    "tierLarge": "كبير (+$6)",
+    "customNameLabel": "اسم مخصص (اختياري)",
+    "customNamePlaceholder": "مثال: ASCENT",
+    "quantityLabel": "الكمية",
+    "basePrice": "سعر القميص الأساسي",
+    "customizationPrice": "رسوم التخصيص",
+    "deliveryPrice": "التوصيل (الدفع عند الاستلام)",
+    "totalPrice": "الإجمالي النهائي",
+    "checkoutTitle": "الدفع عند الاستلام (العراق)",
+    "nameLabel": "الاسم الكامل",
+    "emailLabel": "البريد الإلكتروني",
+    "phoneLabel": "رقم الهاتف (+964...)",
+    "governorateLabel": "المحافظة",
+    "cityLabel": "المدينة",
+    "addressLabel": "العنوان بالتفصيل",
+    "submitOrder": "تأكيد طلب الدفع عند الاستلام",
+    "submitting": "جاري التحقق وإنشاء الطلب...",
+    "orderConfirmed": "تم تأكيد طلب الدفع عند الاستلام",
+    "orderIdLabel": "رقم الطلب",
+    "snapshotIdLabel": "معرّف لقطة التصميم المحفوظة"
+  }
+}

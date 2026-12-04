@@ -1,0 +1,40 @@
+{
+  "home": {
+    "eyebrow": "Ascent Shop · Phase 1 PoC",
+    "title": "Customized T-Shirt Vertical Slice",
+    "description": "Select color and size, add a front design, inspect the integer USD/IQD price breakdown, and place a COD order.",
+    "commerceStatus": "Commerce connection"
+  },
+  "poc": {
+    "productTitle": "Ascent Heavyweight T-Shirt",
+    "currencyLabel": "Currency",
+    "colorLabel": "Color",
+    "black": "Obsidian Black",
+    "white": "Optical White",
+    "sizeLabel": "Size",
+    "designLabel": "Front Design",
+    "tierLabel": "Design Size Tier",
+    "tierSmall": "Small (+$2)",
+    "tierMedium": "Medium (+$4)",
+    "tierLarge": "Large (+$6)",
+    "customNameLabel": "Custom Name (Optional)",
+    "customNamePlaceholder": "e.g. ASCENT",
+    "quantityLabel": "Quantity",
+    "basePrice": "Base T-Shirt",
+    "customizationPrice": "Customization",
+    "deliveryPrice": "Iraq COD Delivery",
+    "totalPrice": "Order Total",
+    "checkoutTitle": "Cash on Delivery (COD) Checkout",
+    "nameLabel": "Full Name",
+    "emailLabel": "Email",
+    "phoneLabel": "Phone (+964...)",
+    "governorateLabel": "Governorate",
+    "cityLabel": "City",
+    "addressLabel": "Street Address",
+    "submitOrder": "Place COD Test Order",
+    "submitting": "Validating & Creating Order...",
+    "orderConfirmed": "COD Order Confirmed",
+    "orderIdLabel": "Order ID",
+    "snapshotIdLabel": "Immutable Snapshot ID"
+  }
+}
