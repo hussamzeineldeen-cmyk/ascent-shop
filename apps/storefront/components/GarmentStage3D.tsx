@@ -99,7 +99,7 @@ export function GarmentStage3D({
     renderer.setPixelRatio(profile.maxDpr);
     renderer.setSize(width, height);
     renderer.shadowMap.enabled = profile.enableShadows;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
