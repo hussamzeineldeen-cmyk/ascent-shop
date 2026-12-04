@@ -1,0 +1,175 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered customer profile storing gender preference, contact email, and verified phone.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "email": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "gender": { "type": "string", "enum": ["male", "female"] },
+        "phone": { "type": "string", "maxLength": 40 },
+        "phoneVerified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "gender", "createdAt", "updatedAt"]
+    },
+    "EmailMessage": {
+      "title": "EmailMessage",
+      "description": "Account welcome and order confirmation emails stored in the user's inbox.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "toEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "type": { "type": "string", "enum": ["welcome", "order"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "toEmail", "subject", "body", "type", "createdAt"]
+    },
+    "CartItem": {
+      "title": "CartItem",
+      "description": "Customized 3D garment item saved in the user's shopping cart.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "garment": {
+          "type": "string",
+          "enum": [
+            "tshirt", "polo", "longsleeve", "shirt", "jeans", "cargo_pants", "pant", "joggers", "sweatpants", "shorts", "dress", "skirt", "cap",
+            "hoodie", "zip_hoodie", "sweatshirt", "jacket", "varsity_jacket", "puffer_jacket", "sweater", "fleece", "overcoat", "beanie", "scarf",
+            "lighter", "mug", "coffee_cup", "glass_tumbler", "iced_glass", "thermo_cup", "wine_glass", "phone", "purse", "tote"
+          ]
+        },
+        "gender": { "type": "string", "enum": ["male", "female"] },
+        "color": { "type": "string", "enum": ["black", "white"] },
+        "fabricToneHex": { "type": "string", "maxLength": 16 },
+        "size": { "type": "string", "enum": ["XS", "S", "M", "L", "XL", "XXL", "OS"] },
+        "unitPrice": { "type": "number" },
+        "basePrice": { "type": "number" },
+        "designsTotal": { "type": "number" },
+        "namesTotal": { "type": "number" },
+        "customizationTotal": { "type": "number" },
+        "quantity": { "type": "integer" },
+        "frontDesignName": { "type": "string", "maxLength": 80 },
+        "backDesignName": { "type": "string", "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "uid", "garment", "gender", "color", "size", "unitPrice", "quantity", "createdAt", "updatedAt"]
+    },
+    "OrderRecord": {
+      "title": "OrderRecord",
+      "description": "Completed customer order supporting validated Credit Card receipts or Cash via WhatsApp with validated real phone.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "orderNumber": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "customerName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "customerEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "phone": { "type": "string", "minLength": 7, "maxLength": 40, "pattern": "^\\+?[0-9]{7,15}$" },
+        "phoneVerified": { "type": "boolean" },
+        "shippingAddress": { "type": "string", "minLength": 4, "maxLength": 240 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "paymentMethod": { "type": "string", "enum": ["credit_card", "cash_whatsapp"] },
+        "cardBrand": { "type": "string", "maxLength": 24 },
+        "cardLast4": { "type": "string", "minLength": 4, "maxLength": 4, "pattern": "^[0-9]{4}$" },
+        "whatsappNotified": { "type": "boolean" },
+        "itemsSummary": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "itemsCount": { "type": "integer" },
+        "basePriceTotal": { "type": "number" },
+        "designsTotal": { "type": "number" },
+        "namesTotal": { "type": "number" },
+        "customizationTotal": { "type": "number" },
+        "customizations": { "type": "array", "maxItems": 30 },
+        "pricingBreakdownText": { "type": "string", "maxLength": 1400 },
+        "serverVerified": { "type": "boolean" },
+        "verificationSignature": { "type": "string", "maxLength": 128 },
+        "totalAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["confirmed", "in_production", "shipped"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "uid",
+        "orderNumber",
+        "customerName",
+        "customerEmail",
+        "phone",
+        "phoneVerified",
+        "shippingAddress",
+        "city",
+        "paymentMethod",
+        "itemsSummary",
+        "itemsCount",
+        "totalAmount",
+        "status",
+        "createdAt"
+      ]
+    },
+    "EmailDirectoryEntry": {
+      "title": "EmailDirectoryEntry",
+      "description": "Privacy-preserving SHA-256 email existence lookup record containing no raw email PII.",
+      "type": "object",
+      "properties": {
+        "hash": { "type": "string", "minLength": 64, "maxLength": 64 },
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "exists": { "type": "boolean" },
+        "firstName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["hash", "uid", "exists", "firstName", "createdAt"]
+    },
+    "OwnerMessage": {
+      "title": "OwnerMessage",
+      "description": "Direct visitor greeting and message sent to the owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "senderEmail": { "type": "string", "format": "email", "minLength": 3, "maxLength": 160 },
+        "senderName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "senderUid": { "type": "string", "maxLength": 128 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["sent", "read"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "senderEmail", "senderName", "message", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile with gender, email, and verified phone."
+    },
+    "/users/{userId}/inbox/{messageId}": {
+      "schema": { "$ref": "#/entities/EmailMessage" },
+      "description": "Owner-only welcome and order confirmation email messages."
+    },
+    "/users/{userId}/cart/{itemId}": {
+      "schema": { "$ref": "#/entities/CartItem" },
+      "description": "Owner-only shopping cart items."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderRecord" },
+      "description": "Owner-only submitted checkout orders."
+    },
+    "/all_orders/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderRecord" },
+      "description": "Storefront master orders ledger readable and manageable by the verified app owner hussamzeineldeen@gmail.com."
+    },
+    "/email_directory/{emailHash}": {
+      "schema": { "$ref": "#/entities/EmailDirectoryEntry" },
+      "description": "Direct single-doc existence check keyed by SHA-256 hash of normalized email."
+    },
+    "/owner_messages/{messageId}": {
+      "schema": { "$ref": "#/entities/OwnerMessage" },
+      "description": "Messages readable by the verified app owner."
+    }
+  }
+}
