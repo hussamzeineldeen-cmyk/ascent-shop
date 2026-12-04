@@ -10,6 +10,7 @@ import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import '../globals.css';
 import { routing, type Locale } from '../../i18n/routing';
+import { CartProvider } from '../../components/CartProvider';
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -63,8 +64,10 @@ export default async function LocaleLayout({
       dir={direction}
       className={`${jakarta.variable} ${cormorant.variable} ${jetbrains.variable} ${notoArabic.variable}`}
     >
-      <body className="min-h-screen bg-[#090A0E] text-[#F5F4EE] antialiased">
-        <NextIntlClientProvider messages={messages}>{children}</NextIntlClientProvider>
+      <body className="min-h-screen bg-[#F7F5F0] text-[#211F1B] antialiased">
+        <NextIntlClientProvider messages={messages}>
+          <CartProvider>{children}</CartProvider>
+        </NextIntlClientProvider>
       </body>
     </html>
   );

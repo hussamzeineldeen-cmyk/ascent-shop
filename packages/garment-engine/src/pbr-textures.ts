@@ -6,8 +6,8 @@ import type {
 } from './types.ts';
 
 export const FABRIC_BASE_HEX: Record<GarmentColorId, string> = {
-  black: '#15161A',
-  white: '#F3F2EC',
+  black: '#17191C',
+  white: '#EEECE5',
 };
 
 export const FABRIC_TRIM_HEX: Record<GarmentColorId, string> = {
@@ -43,10 +43,10 @@ export function createFabricNormalMap(
       let nx = 0.5;
       let ny = 0.5;
       if (mode === 'cotton' || mode === 'poplin') {
-        const u = (x / size) * Math.PI * 96;
-        const v = (y / size) * Math.PI * 96;
-        nx = 0.5 + Math.sin(u + Math.sin(v) * 0.45) * 0.14;
-        ny = 0.5 + Math.cos(v + Math.cos(u) * 0.45) * 0.14;
+        const u = (x / size) * Math.PI * 48;
+        const v = (y / size) * Math.PI * 48;
+        nx = 0.5 + Math.sin(u + Math.sin(v) * 0.3) * 0.065;
+        ny = 0.5 + Math.cos(v + Math.cos(u) * 0.3) * 0.065;
       } else if (mode === 'fleece') {
         const wale = Math.sin((x / size) * Math.PI * 56);
         const nap = (Math.sin(x * 23.1 + y * 61.7) * 28411.9) % 1;
@@ -133,25 +133,27 @@ function drawProceduralEmblem(
     ctx.font = `600 ${Math.round(size * 0.05)}px monospace`;
     ctx.fillText('ASCENT ATELIER', cx, size * 0.76);
   } else {
-    // Crisp vector crest emblem
+    // Keep the crest legible at realistic chest-print scale.
     ctx.strokeStyle = gold;
-    ctx.lineWidth = Math.max(3, size * 0.018);
+    ctx.lineWidth = Math.max(4, size * 0.022);
     ctx.beginPath();
-    ctx.arc(cx, cy, size * 0.34, 0, Math.PI * 2);
+    ctx.arc(cx, cy * 0.88, size * 0.31, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.strokeStyle = ink;
-    ctx.lineWidth = Math.max(2, size * 0.012);
+    ctx.fillStyle = ink;
     ctx.beginPath();
-    ctx.moveTo(cx, size * 0.24);
-    ctx.lineTo(size * 0.74, size * 0.68);
-    ctx.lineTo(size * 0.26, size * 0.68);
+    ctx.moveTo(cx, size * 0.35);
+    ctx.lineTo(size * 0.69, size * 0.65);
+    ctx.lineTo(size * 0.58, size * 0.65);
+    ctx.lineTo(size * 0.49, size * 0.54);
+    ctx.lineTo(size * 0.40, size * 0.65);
+    ctx.lineTo(size * 0.30, size * 0.65);
     ctx.closePath();
-    ctx.stroke();
+    ctx.fill();
 
     ctx.fillStyle = gold;
-    ctx.font = `700 ${Math.round(size * 0.08)}px sans-serif`;
-    ctx.fillText(layer.label.slice(0, 18).toUpperCase(), cx, size * 0.79, size * 0.8);
+    ctx.font = `700 ${Math.round(size * 0.085)}px sans-serif`;
+    ctx.fillText('ASCENT', cx, size * 0.81, size * 0.72);
   }
 
   ctx.restore();

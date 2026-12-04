@@ -9,7 +9,7 @@ P0-07,Establish main development and feature branch rules,Phase 0,High,stream:go
 P0-08,Create issue tracking and task labels,Phase 0,High,stream:governance,,Done,GitHub Project board columns labels and backlog pack ready
 P0-09,Establish coding conventions and review requirements,Phase 0,High,stream:governance,,Done,TypeScript RTL money security and DoD checklist documented
 P0-10,Document current application behavior and screenshots,Phase 0,High,stream:governance,P0-01,Done,Baseline app flows documented in existing-code-audit.md
-P1-01,Finalize Medusa v2 versus Vendure decision,Phase 1,Critical,stream:commerce,P0-02,In Progress,Decision ADR recorded with customization extensibility proof
+P1-01,Finalize Medusa v2 versus Vendure decision,Phase 1,Critical,stream:commerce,P0-02,Done,Decision ADR recorded with customization extensibility proof
 P1-02,Validate Next.js architecture,Phase 1,Critical,stream:storefront,P0-02,Done,App Router + localized routing + API integration verified by build and route tests
 P1-03,Validate PostgreSQL/Supabase compatibility,Phase 1,Critical,stream:commerce,P1-01,Done,Medusa migrations run cleanly on PostgreSQL 17; custom schema and RLS verified
 P1-04,Define Redis and background-worker requirements,Phase 1,High,stream:commerce,P1-01,Done,Redis responsibilities documented and cache event bus workflow and locking connections verified
@@ -19,23 +19,23 @@ P1-07,Define customer authentication ownership,Phase 1,Critical,stream:commerce,
 P1-08,Define payment-provider interface,Phase 1,High,stream:integrations,P1-01,Done,Adapter interface supports COD and async webhook PSPs
 P1-09,Define courier-provider interface,Phase 1,High,stream:integrations,P1-01,Done,Adapter interface supports manual dispatch and API couriers
 P1-10,Define localization architecture,Phase 1,Critical,stream:storefront,P1-02,Done,en/ar/ckb locale strategy RTL layout and translation storage defined
-P1-11,Test a customized T-shirt order through the proposed architecture,Phase 1,Critical,stream:commerce,P1-01;P1-05;P1-06,In Progress,End-to-end PoC COD order with customization visible in admin
-P1-12,Approve architecture and document trade-offs,Phase 1,Critical,stream:governance,P1-11,Blocked,M1 architecture gate signed off before Phase 2
-P2-01,Set up monorepo structure,Phase 2,Critical,stream:governance,P1-12,Backlog,Workspace packages and apps compile cleanly
-P2-02,Configure TypeScript and shared configuration,Phase 2,High,stream:governance,P2-01,Backlog,Shared tsconfig ESLint and formatting enforced
-P2-03,Set up Next.js storefront,Phase 2,Critical,stream:storefront,P2-01,Backlog,Next.js app builds and serves localized routes
-P2-04,Set up Medusa backend,Phase 2,Critical,stream:commerce,P2-01,Backlog,Medusa server runs locally and exposes health/store APIs
-P2-05,Configure PostgreSQL,Phase 2,Critical,stream:commerce,P2-04,Backlog,Persistent Postgres database connected
-P2-06,Configure Redis,Phase 2,High,stream:commerce,P2-04,Backlog,Redis cache and worker queue operational
-P2-07,Configure object storage,Phase 2,High,stream:integrations,P2-01,Backlog,S3-compatible storage adapter reads/writes test assets
-P2-08,Configure environment variables and secrets,Phase 2,Critical,stream:governance,P2-01,Backlog,.env.example updated; zero secrets committed
-P2-09,Configure local development environment,Phase 2,Critical,stream:governance,P2-03;P2-04;P2-05,Backlog,Documented clone-to-run setup verified
-P2-10,Configure GitHub Actions CI,Phase 2,High,stream:governance,P2-02,Backlog,CI runs on PRs to develop and main
-P2-11,Configure automated linting and type checking,Phase 2,High,stream:governance,P2-10,Backlog,CI enforces lint and tsc --noEmit
-P2-12,Configure preview deployment on Vercel,Phase 2,High,stream:storefront,P2-03,Backlog,Vercel preview deploys without touching production data
-P2-13,Configure backend staging deployment,Phase 2,High,stream:commerce,P2-04;P2-05,Backlog,Persistent staging backend reachable from preview storefront
-P2-14,Configure logging and error reporting,Phase 2,High,stream:governance,P2-03;P2-04,Backlog,Structured logs and error alerts active in staging
-P2-15,Configure database migration strategy,Phase 2,Critical,stream:commerce,P2-05,Backlog,Repeatable forward migrations tested
+P1-11,Test a customized T-shirt order through the proposed architecture,Phase 1,Critical,stream:commerce,P1-01;P1-05;P1-06,Done,End-to-end PoC COD order with customization visible in admin
+P1-12,Approve architecture and document trade-offs,Phase 1,Critical,stream:governance,P1-11,Done,M1 architecture gate signed off before Phase 2
+P2-01,Set up monorepo structure,Phase 2,Critical,stream:governance,P1-12,Done,Workspace packages and apps compile cleanly
+P2-02,Configure TypeScript and shared configuration,Phase 2,High,stream:governance,P2-01,Done,Shared tsconfig ESLint and formatting enforced
+P2-03,Set up Next.js storefront,Phase 2,Critical,stream:storefront,P2-01,Done,Next.js app builds and serves localized routes
+P2-04,Set up Medusa backend,Phase 2,Critical,stream:commerce,P2-01,Done,Medusa server runs locally and exposes health/store APIs
+P2-05,Configure PostgreSQL,Phase 2,Critical,stream:commerce,P2-04,Done,Persistent Postgres database connected
+P2-06,Configure Redis,Phase 2,High,stream:commerce,P2-04,Done,Redis cache and worker queue operational
+P2-07,Configure object storage,Phase 2,High,stream:integrations,P2-01,Done,S3-compatible storage adapter reads/writes test assets
+P2-08,Configure environment variables and secrets,Phase 2,Critical,stream:governance,P2-01,Done,.env.example updated; zero secrets committed
+P2-09,Configure local development environment,Phase 2,Critical,stream:governance,P2-03;P2-04;P2-05,Done,Documented clone-to-run setup verified
+P2-10,Configure GitHub Actions CI,Phase 2,High,stream:governance,P2-02,Done,CI runs on PRs to develop and main
+P2-11,Configure automated linting and type checking,Phase 2,High,stream:governance,P2-10,Done,CI enforces lint and tsc --noEmit
+P2-12,Configure preview deployment on Vercel,Phase 2,High,stream:storefront,P2-03,In Progress,Vercel preview deploys without touching production data
+P2-13,Configure backend staging deployment,Phase 2,High,stream:commerce,P2-04;P2-05,In Progress,Persistent staging backend reachable from preview storefront
+P2-14,Configure logging and error reporting,Phase 2,High,stream:governance,P2-03;P2-04,Done,Structured logs and error alerts active in staging
+P2-15,Configure database migration strategy,Phase 2,Critical,stream:commerce,P2-05,Done,Repeatable forward migrations tested
 P3-01,Install and configure selected commerce engine,Phase 3,Critical,stream:commerce,P2-04,Backlog,Core Medusa plugins and regions configured
 P3-02,Configure PostgreSQL schema and migrations,Phase 3,Critical,stream:commerce,P2-15,Backlog,Schema migrations execute cleanly from empty DB
 P3-03,Configure product catalog module,Phase 3,Critical,stream:commerce,P3-01,Backlog,Products managed via Commerce APIs
@@ -86,7 +86,7 @@ P5-11,Configure design eligibility per product,Phase 5,Critical,stream:design-st
 P5-12,Configure print zones per garment,Phase 5,Critical,stream:design-studio,P5-11,Backlog,Admin assigns supported print zones per garment template
 P5-13,Add custom Ascent admin sections,Phase 5,High,stream:commerce,P5-11;P5-12,Backlog,Admin extension manages garment metadata and customization rules
 P5-14,Add product import/export,Phase 5,Medium,stream:commerce,P5-01,Backlog,Bulk catalog import/export supported
-P6-01,Create central pricing service,Phase 6,Critical,stream:commerce,P3-11,Backlog,Integer minor-unit pricing package shared across API and UI
+P6-01,Create central pricing service,Phase 6,Critical,stream:commerce,P3-11,Done,Integer minor-unit pricing package shared across API and UI
 P6-02,Configure garment base prices,Phase 6,Critical,stream:commerce,P6-01,Backlog,Base prices read from admin/DB config
 P6-03,Configure design-size charges,Phase 6,Critical,stream:commerce,P6-01,Backlog,Configurable tier charges for designs
 P6-04,Configure name-size charges,Phase 6,Critical,stream:commerce,P6-01,Backlog,Configurable tier charges for names

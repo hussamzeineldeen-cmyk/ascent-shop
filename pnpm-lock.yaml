@@ -93,6 +93,9 @@ importers:
 
   apps/commerce:
     dependencies:
+      '@ascent/garment-engine':
+        specifier: workspace:*
+        version: link:../../packages/garment-engine
       '@ascent/integrations':
         specifier: workspace:*
         version: link:../../packages/integrations

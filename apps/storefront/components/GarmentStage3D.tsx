@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
   buildStudioGarment3D,
   createClothSwayUniforms,
@@ -98,12 +99,20 @@ export function GarmentStage3D({
     renderer.setPixelRatio(profile.maxDpr);
     renderer.setSize(width, height);
     renderer.shadowMap.enabled = profile.enableShadows;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     host.innerHTML = '';
     host.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const room = new RoomEnvironment();
+    const environment = pmrem.fromScene(room, 0.04).texture;
+    scene.environment = environment;
+    room.dispose();
+    pmrem.dispose();
     const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 40);
     const initialPreset = GARMENT_MODEL_REGISTRY[garment].cameraPresets[activeSide];
     camera.position.set(0, initialPreset.targetY, initialPreset.distance);
@@ -124,18 +133,24 @@ export function GarmentStage3D({
     controls.addEventListener('start', onControlStart);
 
     // Stage lighting
-    const hemi = new THREE.HemisphereLight('#F7F5EE', '#1C1F2B', lightingMood === 'gallery_daylight' ? 1.35 : 0.9);
+    const hemi = new THREE.HemisphereLight('#FFFDF5', '#55515A', lightingMood === 'gallery_daylight' ? 1.05 : 0.82);
     const keyLight = new THREE.DirectionalLight(
       lightingMood === 'warm_editorial' ? '#FFE4C4' : '#FFFFFF',
-      lightingMood === 'obsidian_rim' ? 1.85 : 2.15,
+      lightingMood === 'obsidian_rim' ? 2.1 : 2.35,
     );
-    keyLight.position.set(2.4, 3.2, 3.0);
+    keyLight.position.set(2.4, 3.2, 3.4);
     keyLight.castShadow = profile.enableShadows;
     keyLight.shadow.mapSize.set(profile.shadowMapSize, profile.shadowMapSize);
+    keyLight.shadow.bias = -0.00015;
+    keyLight.shadow.normalBias = 0.025;
 
-    const rimLight = new THREE.DirectionalLight('#60A5FA', lightingMood === 'obsidian_rim' ? 1.15 : 0.45);
-    rimLight.position.set(-2.5, 2.0, -2.6);
-    scene.add(hemi, keyLight, rimLight);
+    const fillLight = new THREE.DirectionalLight('#DCE6FF', 0.65);
+    fillLight.position.set(-3.2, 0.8, 2.2);
+    const rimLight = new THREE.DirectionalLight('#DCE8FF', lightingMood === 'obsidian_rim' ? 1.2 : 0.55);
+    rimLight.position.set(-2.5, 2.4, -2.6);
+    const topLight = new THREE.PointLight('#FFF1D6', 0.3, 8);
+    topLight.position.set(0, 3.1, 1.0);
+    scene.add(hemi, keyLight, fillLight, rimLight, topLight);
 
     // Contact shadow plane
     const shadowTex = createContactShadowTexture();
@@ -253,6 +268,7 @@ export function GarmentStage3D({
       controls.removeEventListener('start', onControlStart);
       controls.dispose();
       built.dispose();
+      environment.dispose();
       normalMap.dispose();
       shadowTex.dispose();
       shadowGeo.dispose();

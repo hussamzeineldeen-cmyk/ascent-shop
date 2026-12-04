@@ -1,9 +1,10 @@
 'use client';
 
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { RotateCcw, RotateCw, Sun, Wind } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useRouter } from '../i18n/navigation';
 import {
   GARMENT_MODEL_REGISTRY,
   getSupportedPrintSides,
@@ -15,21 +16,18 @@ import {
   type WindMode,
 } from '@ascent/garment-engine';
 import {
-  calculateCustomizedOrderMinor,
-  convertUsdCentsToCurrencyMinor,
   formatMinorMoney,
   type CurrencyCode,
   type DesignSizeTier,
   type PricedLayerInput,
 } from '@ascent/pricing';
+import { useCart } from './CartProvider';
+import { requestCartQuote, type CartItem } from '../lib/cart';
 
 const GarmentStage3D = dynamic(
   () => import('./GarmentStage3D').then((m) => m.GarmentStage3D),
   { ssr: false },
 );
-
-const POC_EXCHANGE_RATE = { iqdPerUsd: 1310, iqdRoundingStep: 250 };
-const POC_DELIVERY_USD_CENTS = 300;
 
 const POC_DESIGNS = [
   { id: 'ascent-03', label: '#03 Crowned Lion Crest' },
@@ -39,10 +37,12 @@ const POC_DESIGNS = [
 
 const GARMENT_IDS = Object.keys(GARMENT_MODEL_REGISTRY) as GarmentTypeId[];
 
-export function TshirtPocStudio() {
+export function TshirtPocStudio({ initialGarment = 'tshirt' }: { initialGarment?: GarmentTypeId }) {
   const t = useTranslations('poc');
+  const router = useRouter();
+  const { addItem } = useCart();
 
-  const [garment, setGarment] = useState<GarmentTypeId>('tshirt');
+  const [garment, setGarment] = useState<GarmentTypeId>(initialGarment);
   const [currency, setCurrency] = useState<CurrencyCode>('USD');
   const [color, setColor] = useState<'black' | 'white'>('black');
   const [size, setSize] = useState<GarmentSizeId>('M');
@@ -55,25 +55,15 @@ export function TshirtPocStudio() {
   const [rotationDeg, setRotationDeg] = useState(0);
   const [quantity, setQuantity] = useState(1);
 
-  const [lightingMood, setLightingMood] = useState<StageLightingMood>('obsidian_rim');
-  const [windMode, setWindMode] = useState<WindMode>('breeze');
+  const [lightingMood, setLightingMood] = useState<StageLightingMood>('gallery_daylight');
+  const [windMode, setWindMode] = useState<WindMode>('still');
   const [autoSpin, setAutoSpin] = useState(false);
   const [resetSignal, setResetSignal] = useState(0);
 
-  const [customerName, setCustomerName] = useState('');
-  const [customerEmail, setCustomerEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [governorate, setGovernorate] = useState('Erbil');
-  const [city, setCity] = useState('Erbil');
-  const [streetAddress, setStreetAddress] = useState('');
-
-  const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [confirmed, setConfirmed] = useState<{
-    medusaOrderId: string;
-    snapshotId: string;
-    totalFormatted: string;
-  } | null>(null);
+  const [quote, setQuote] = useState<{ baseTotalMinor: number; customizationTotalMinor: number; totalMinor: number } | null>(null);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
+  const [quoting, setQuoting] = useState(true);
+  const [adding, setAdding] = useState(false);
 
   const modelDef = GARMENT_MODEL_REGISTRY[garment];
   const supportedSides = useMemo(() => getSupportedPrintSides(garment), [garment]);
@@ -133,77 +123,29 @@ export function TshirtPocStudio() {
     [visualLayers, designTier],
   );
 
-  const deliveryFeeMinor = useMemo(
-    () => convertUsdCentsToCurrencyMinor(POC_DELIVERY_USD_CENTS, currency, POC_EXCHANGE_RATE),
-    [currency],
-  );
+  useEffect(() => {
+    let active = true;
+    setQuoting(true);
+    setQuoteError(null);
+    requestCartQuote([{ id: 'studio-preview', garment, color, size, quantity, layers: pricedLayers }], currency)
+      .then((nextQuote) => { if (active) setQuote(nextQuote); })
+      .catch((error: unknown) => { if (active) setQuoteError(error instanceof Error ? error.message : t('quoteUnavailable')); })
+      .finally(() => { if (active) setQuoting(false); });
+    return () => { active = false; };
+  }, [garment, color, size, quantity, pricedLayers, currency, t]);
 
-  const pricing = useMemo(
-    () =>
-      calculateCustomizedOrderMinor({
-        currency,
-        exchangeRate: POC_EXCHANGE_RATE,
-        deliveryFeeMinor,
-        lines: [
-          {
-            lineId: 'poc_line_1',
-            productId: `prod_ascent_${garment}`,
-            variantId: `var_${garment}_${color}_${size.toLowerCase()}`,
-            basePriceUsdCents: modelDef.basePriceUsdCents,
-            quantity,
-            layers: pricedLayers,
-          },
-        ],
-      }),
-    [currency, deliveryFeeMinor, garment, color, size, modelDef.basePriceUsdCents, quantity, pricedLayers],
-  );
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setErrorMsg(null);
-    setSubmitting(true);
+  const handleAddToCart = async () => {
+    setAdding(true);
+    setQuoteError(null);
     try {
-      const res = await fetch('/api/ascent/poc-orders', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          currency,
-          color,
-          size: size === 'OS' || size === 'XS' || size === 'XXL' ? 'M' : size,
-          quantity,
-          layers: pricedLayers,
-          customerName,
-          customerEmail,
-          phone,
-          governorate,
-          city,
-          streetAddress,
-        }),
-      });
-      const data = (await res.json().catch(() => ({}))) as {
-        ok?: boolean;
-        error?: string;
-        order?: {
-          medusaOrderId: string;
-          snapshotId: string;
-          pricing: { totalMinor: number; currency: CurrencyCode };
-        };
-      };
-      if (!res.ok || !data.ok || !data.order) {
-        throw new Error(data.error || `Order failed (${res.status})`);
-      }
-      setConfirmed({
-        medusaOrderId: data.order.medusaOrderId,
-        snapshotId: data.order.snapshotId,
-        totalFormatted: formatMinorMoney(
-          data.order.pricing.totalMinor,
-          data.order.pricing.currency,
-        ),
-      });
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to place COD order.');
+      await requestCartQuote([{ id: 'studio-preview', garment, color, size, quantity, layers: pricedLayers }], currency);
+      const item: CartItem = { id: crypto.randomUUID(), garment, color, size, quantity, layers: pricedLayers };
+      addItem(item);
+      router.push('/cart');
+    } catch (error) {
+      setQuoteError(error instanceof Error ? error.message : t('quoteUnavailable'));
     } finally {
-      setSubmitting(false);
+      setAdding(false);
     }
   };
 
@@ -476,153 +418,34 @@ export function TshirtPocStudio() {
             <input
               type="number"
               min={1}
-              max={500}
+              max={50}
               value={quantity}
-              onChange={(e) => setQuantity(Math.max(1, Math.min(500, Number(e.target.value) || 1)))}
+              onChange={(e) => setQuantity(Math.max(1, Math.min(50, Number(e.target.value) || 1)))}
               className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-white"
             />
           </label>
         </div>
       </div>
 
-      {/* Right: Live Price Breakdown + COD Checkout */}
-      <div id="cod-checkout" className="lg:col-span-5 space-y-6 text-start">
-        <div className="rounded-2xl border border-neutral-800 bg-neutral-950 p-6 space-y-3 text-sm">
-          <div className="flex justify-between text-neutral-300">
-            <span>{t('basePrice')}</span>
-            <span className="font-mono-tabular">
-              {formatMinorMoney(pricing.baseTotalMinor, currency)}
-            </span>
+      <aside className="lg:col-span-5 text-start lg:sticky lg:top-24 lg:self-start">
+        <div className="rounded-2xl border border-white/10 bg-[#18191D] p-6 text-white shadow-xl shadow-black/20">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-300">{t('pricePreview')}</p>
+          <h2 className="mt-2 font-display text-3xl font-semibold">{t(`garments.${garment}`)}</h2>
+          <div className="mt-6 space-y-3 text-sm text-neutral-300">
+            <div className="flex justify-between gap-4"><span>{t('basePrice')}</span><span className="font-mono-tabular">{quote ? formatMinorMoney(quote.baseTotalMinor, currency) : '—'}</span></div>
+            <div className="flex justify-between gap-4"><span>{t('customizationPrice')}</span><span className="font-mono-tabular">{quote ? formatMinorMoney(quote.customizationTotalMinor, currency) : '—'}</span></div>
+            <div className="flex justify-between gap-4 border-t border-white/10 pt-4 text-base font-semibold text-amber-200"><span>{t('totalPrice')}</span><span className="font-mono-tabular">{quoting ? t('updatingPrice') : quote ? formatMinorMoney(quote.totalMinor, currency) : '—'}</span></div>
           </div>
-          <div className="flex justify-between text-neutral-300">
-            <span>{t('customizationPrice')}</span>
-            <span className="font-mono-tabular">
-              +{formatMinorMoney(pricing.customizationTotalMinor, currency)}
-            </span>
-          </div>
-          <div className="flex justify-between text-neutral-300">
-            <span>{t('deliveryPrice')}</span>
-            <span className="font-mono-tabular">
-              +{formatMinorMoney(pricing.deliveryFeeMinor, currency)}
-            </span>
-          </div>
-          <div className="flex justify-between pt-3 border-t border-neutral-800 font-bold text-base text-amber-300">
-            <span>{t('totalPrice')}</span>
-            <span className="font-mono-tabular">
-              {formatMinorMoney(pricing.totalMinor, currency)}
-            </span>
-          </div>
+          {quoteError && <p role="alert" className="mt-4 rounded-lg border border-red-400/30 bg-red-950/40 p-3 text-sm text-red-200">{quoteError}</p>}
+          <button type="button" onClick={handleAddToCart} disabled={adding || quoting || !quote} className="mt-6 hidden w-full rounded-full bg-amber-300 px-5 py-3.5 text-sm font-bold text-stone-950 transition hover:bg-amber-200 disabled:cursor-not-allowed disabled:opacity-50 lg:block">
+            {adding ? t('addingToCart') : t('addToCart')}
+          </button>
+          <p className="mt-3 text-center text-xs text-neutral-400">{t('priceVerified')}</p>
         </div>
-
-        <div className="rounded-2xl border border-neutral-800 bg-neutral-950 p-6">
-          <h2 className="font-display text-2xl font-bold text-white mb-4">
-            {t('checkoutTitle')}
-          </h2>
-
-          {confirmed ? (
-            <div className="rounded-xl border border-emerald-700/60 bg-emerald-950/50 p-5 space-y-2 text-sm text-emerald-100">
-              <p className="font-bold text-base">{t('orderConfirmed')}</p>
-              <p>
-                {t('orderIdLabel')}:{' '}
-                <span className="font-mono-tabular">{confirmed.medusaOrderId}</span>
-              </p>
-              <p>
-                {t('snapshotIdLabel')}:{' '}
-                <span className="font-mono-tabular">{confirmed.snapshotId}</span>
-              </p>
-              <p className="font-mono-tabular font-bold text-amber-300">
-                {confirmed.totalFormatted}
-              </p>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              {errorMsg && (
-                <div className="rounded-lg border border-red-700/70 bg-red-950/50 p-3 text-xs text-red-200">
-                  {errorMsg}
-                </div>
-              )}
-
-              <label className="block">
-                <span className="block text-xs text-neutral-400 mb-1">{t('nameLabel')}</span>
-                <input
-                  type="text"
-                  required
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-white"
-                />
-              </label>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label className="block">
-                  <span className="block text-xs text-neutral-400 mb-1">{t('emailLabel')}</span>
-                  <input
-                    type="email"
-                    required
-                    value={customerEmail}
-                    onChange={(e) => setCustomerEmail(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-white"
-                  />
-                </label>
-                <label className="block">
-                  <span className="block text-xs text-neutral-400 mb-1">{t('phoneLabel')}</span>
-                  <input
-                    type="tel"
-                    required
-                    placeholder="+964 750 829 2450"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-white"
-                  />
-                </label>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label className="block">
-                  <span className="block text-xs text-neutral-400 mb-1">
-                    {t('governorateLabel')}
-                  </span>
-                  <input
-                    type="text"
-                    required
-                    value={governorate}
-                    onChange={(e) => setGovernorate(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-white"
-                  />
-                </label>
-                <label className="block">
-                  <span className="block text-xs text-neutral-400 mb-1">{t('cityLabel')}</span>
-                  <input
-                    type="text"
-                    required
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-white"
-                  />
-                </label>
-              </div>
-
-              <label className="block">
-                <span className="block text-xs text-neutral-400 mb-1">{t('addressLabel')}</span>
-                <input
-                  type="text"
-                  required
-                  value={streetAddress}
-                  onChange={(e) => setStreetAddress(e.target.value)}
-                  className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-white"
-                />
-              </label>
-
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-sm font-semibold text-white disabled:opacity-60 cursor-pointer"
-              >
-                {submitting ? t('submitting') : t('submitOrder')}
-              </button>
-            </form>
-          )}
-        </div>
+      </aside>
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t border-stone-200 bg-[#FBFAF7]/95 px-4 py-3 pb-[max(.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(20,20,20,.08)] backdrop-blur lg:hidden">
+        <div className="min-w-0 text-start"><p className="text-[10px] font-semibold uppercase tracking-[.15em] text-stone-500">{t('totalPrice')}</p><p className="truncate text-sm font-bold text-stone-900">{quoting ? t('updatingPrice') : quote ? formatMinorMoney(quote.totalMinor, currency) : '—'}</p></div>
+        <button type="button" onClick={handleAddToCart} disabled={adding || quoting || !quote} className="shrink-0 rounded-full bg-stone-900 px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{adding ? t('addingToCart') : t('addToCart')}</button>
       </div>
     </div>
   );

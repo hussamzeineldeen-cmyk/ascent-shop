@@ -6,14 +6,23 @@ import {
   type CurrencyCode,
   type PricedLayerInput,
 } from '@ascent/pricing';
+import { GARMENT_MODEL_REGISTRY, type GarmentTypeId } from '@ascent/garment-engine';
 import { getActiveExchangeRate, getPgPool } from '../../../../lib/db.ts';
 
 interface PocOrderBody {
   currency?: CurrencyCode;
   color?: 'black' | 'white';
-  size?: 'S' | 'M' | 'L' | 'XL';
+  size?: string;
   quantity?: number;
   layers?: PricedLayerInput[];
+  items?: Array<{
+    id?: string;
+    garment: GarmentTypeId;
+    color?: 'black' | 'white';
+    size?: string;
+    quantity?: number;
+    layers?: PricedLayerInput[];
+  }>;
   customerName?: string;
   customerEmail?: string;
   phone?: string;
@@ -22,7 +31,6 @@ interface PocOrderBody {
   streetAddress?: string;
 }
 
-const POC_TSHIRT_BASE_USD_CENTS = 1000;
 const POC_DELIVERY_USD_CENTS = 300;
 
 export async function GET(_req: MedusaRequest, res: MedusaResponse) {
@@ -78,12 +86,31 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
     return;
   }
 
-  const color = body.color === 'white' ? 'white' : 'black';
-  const size =
-    body.size === 'S' || body.size === 'L' || body.size === 'XL' ? body.size : 'M';
   const currency: CurrencyCode = body.currency === 'IQD' ? 'IQD' : 'USD';
-  const quantity = typeof body.quantity === 'number' ? body.quantity : 1;
-  const layers = Array.isArray(body.layers) ? body.layers : [];
+  const items = Array.isArray(body.items)
+    ? body.items
+    : [{
+        garment: 'tshirt' as GarmentTypeId,
+        color: body.color,
+        size: body.size ?? 'M',
+        quantity: body.quantity ?? 1,
+        layers: body.layers,
+      }];
+  if (!items.length || items.length > 30) {
+    res.status(400).json({ error: 'Your cart must contain between 1 and 30 items.' });
+    return;
+  }
+  if (items.some((item) => {
+    const model = GARMENT_MODEL_REGISTRY[item.garment];
+    return !model
+      || !Number.isInteger(item.quantity)
+      || item.quantity! < 1
+      || item.quantity! > 50
+      || !model.availableSizes.includes(item.size as never);
+  })) {
+    res.status(400).json({ error: 'One or more cart items are invalid.' });
+    return;
+  }
 
   const db = getPgPool();
   const client = await db.connect();
@@ -105,85 +132,62 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
       currency,
       exchangeRate,
       deliveryFeeMinor,
-      lines: [
-        {
-          lineId: 'line_1',
-          productId: 'prod_ascent_tshirt_poc',
-          variantId: `var_tshirt_${color}_${size.toLowerCase()}`,
-          basePriceUsdCents: POC_TSHIRT_BASE_USD_CENTS,
-          quantity,
-          layers,
-        },
-      ],
+      lines: items.map((item, index) => ({
+        lineId: item.id || `line_${index + 1}`,
+        productId: `prod_ascent_${item.garment}`,
+        variantId: `var_${item.garment}_${item.color === 'white' ? 'white' : 'black'}_${item.size!.toLowerCase()}`,
+        basePriceUsdCents: GARMENT_MODEL_REGISTRY[item.garment].basePriceUsdCents,
+        quantity: item.quantity!,
+        layers: Array.isArray(item.layers) ? item.layers : [],
+      })),
     });
 
-    const projectId = crypto.randomUUID();
-    const snapshotId = crypto.randomUUID();
     const medusaOrderId = `ord_poc_${Date.now()}`;
-    const medusaLineItemId = `item_poc_${Date.now()}`;
+    const snapshots: Array<{ snapshotId: string; designProjectId: string }> = [];
 
-    await client.query(
-      `INSERT INTO ascent_design_projects (
-         id, customer_id, guest_token, medusa_product_id, medusa_variant_id,
-         garment_template_id, template_version, layers, preview_image_key
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9)`,
-      [
-        projectId,
-        customerEmail,
-        null,
-        'prod_ascent_tshirt_poc',
-        `var_tshirt_${color}_${size.toLowerCase()}`,
-        'tpl_tshirt_v1',
-        1,
-        JSON.stringify(layers),
-        `poc/previews/${projectId}.png`,
-      ],
-    );
+    for (const [index, item] of items.entries()) {
+      const model = GARMENT_MODEL_REGISTRY[item.garment];
+      const color = item.color === 'white' ? 'white' : 'black';
+      const size = item.size!;
+      const layers = Array.isArray(item.layers) ? item.layers : [];
+      const projectId = crypto.randomUUID();
+      const snapshotId = crypto.randomUUID();
+      const medusaLineItemId = `item_poc_${Date.now()}_${index + 1}`;
+      const variantId = `var_${item.garment}_${color}_${size.toLowerCase()}`;
+      const templateId = `tpl_${item.garment}_v1`;
 
-    const variantSnapshot = {
-      product_id: 'prod_ascent_tshirt_poc',
-      variant_id: `var_tshirt_${color}_${size.toLowerCase()}`,
-      sku: `ASC-TEE-${color.toUpperCase()}-${size}`,
-      color,
-      size,
-      customer: {
-        name: customerName,
-        email: customerEmail,
-        phone: parsedPhone.number,
-        governorate,
-        city,
-        streetAddress,
-      },
-      payment: {
-        method: 'cod',
-        status: 'cod_pending_collection',
-      },
-    };
+      await client.query(
+        `INSERT INTO ascent_design_projects (
+           id, customer_id, guest_token, medusa_product_id, medusa_variant_id,
+           garment_template_id, template_version, layers, preview_image_key
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9)`,
+        [projectId, customerEmail, null, `prod_ascent_${item.garment}`, variantId, templateId, 1, JSON.stringify(layers), `poc/previews/${projectId}.png`],
+      );
 
-    await client.query(
-      `INSERT INTO ascent_order_design_snapshots (
-         id, medusa_order_id, medusa_line_item_id, source_design_project_id,
-         garment_template_id, template_version, variant_snapshot, layers_snapshot,
-         pricing_snapshot, currency_code, exchange_rate_id, exchange_rate_iqd_per_usd,
-         preview_image_key, production_status
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb, $10, $11, $12, $13, $14)`,
-      [
-        snapshotId,
-        medusaOrderId,
-        medusaLineItemId,
-        projectId,
-        'tpl_tshirt_v1',
-        1,
-        JSON.stringify(variantSnapshot),
-        JSON.stringify(layers),
-        JSON.stringify(priced),
-        currency,
-        rateRow.id > 0 ? rateRow.id : null,
-        exchangeRate.iqdPerUsd,
-        `poc/previews/${snapshotId}.png`,
-        'pending_render',
-      ],
-    );
+      const linePricing = priced.items.find((line) => line.lineId === (item.id || `line_${index + 1}`)) ?? priced;
+      const variantSnapshot = {
+        product_id: `prod_ascent_${item.garment}`,
+        variant_id: variantId,
+        sku: `ASC-${item.garment.toUpperCase()}-${color.toUpperCase()}-${size}`,
+        garment: item.garment,
+        color,
+        size,
+        quantity: item.quantity,
+        customer: { name: customerName, email: customerEmail, phone: parsedPhone.number, governorate, city, streetAddress },
+        payment: { method: 'cod', status: 'cod_pending_collection' },
+      };
+
+      await client.query(
+        `INSERT INTO ascent_order_design_snapshots (
+           id, medusa_order_id, medusa_line_item_id, source_design_project_id,
+           garment_template_id, template_version, variant_snapshot, layers_snapshot,
+           pricing_snapshot, currency_code, exchange_rate_id, exchange_rate_iqd_per_usd,
+           preview_image_key, production_status
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8::jsonb, $9::jsonb, $10, $11, $12, $13, $14)`,
+        [snapshotId, medusaOrderId, medusaLineItemId, projectId, templateId, 1, JSON.stringify(variantSnapshot), JSON.stringify(layers), JSON.stringify(linePricing), currency, rateRow.id > 0 ? rateRow.id : null, exchangeRate.iqdPerUsd, `poc/previews/${snapshotId}.png`, 'pending_render'],
+      );
+      snapshots.push({ snapshotId, designProjectId: projectId });
+    }
 
     await client.query('COMMIT');
 
@@ -191,8 +195,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
       ok: true,
       order: {
         medusaOrderId,
-        snapshotId,
-        designProjectId: projectId,
+        snapshots,
         paymentMethod: 'cod',
         paymentStatus: 'cod_pending_collection',
         pricing: priced,
