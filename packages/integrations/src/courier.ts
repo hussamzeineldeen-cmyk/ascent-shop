@@ -1,4 +1,4 @@
-import type { CurrencyCode } from './payment';
+import type { CurrencyCode } from './payment.ts';
 
 export type ShipmentStatus =
   | 'pending_assignment'

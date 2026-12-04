@@ -9,18 +9,18 @@ P0-07,Establish main development and feature branch rules,Phase 0,High,stream:go
 P0-08,Create issue tracking and task labels,Phase 0,High,stream:governance,,Done,GitHub Project board columns labels and backlog pack ready
 P0-09,Establish coding conventions and review requirements,Phase 0,High,stream:governance,,Done,TypeScript RTL money security and DoD checklist documented
 P0-10,Document current application behavior and screenshots,Phase 0,High,stream:governance,P0-01,Done,Baseline app flows documented in existing-code-audit.md
-P1-01,Finalize Medusa v2 versus Vendure decision,Phase 1,Critical,stream:commerce,P0-02,Ready,Decision ADR recorded with customization extensibility proof
-P1-02,Validate Next.js architecture,Phase 1,Critical,stream:storefront,P0-02,Ready,App Router + localized routing + API integration verified
-P1-03,Validate PostgreSQL/Supabase compatibility,Phase 1,Critical,stream:commerce,P1-01,Backlog,Commerce engine migrations run cleanly against Postgres/Supabase
-P1-04,Define Redis and background-worker requirements,Phase 1,High,stream:commerce,P1-01,Backlog,Queues and caching requirements documented
-P1-05,Define Ascent customization module boundaries,Phase 1,Critical,stream:design-studio,P0-04,Backlog,Module contracts for design projects and order snapshots defined
-P1-06,Define API communication architecture,Phase 1,Critical,stream:commerce,P1-01;P1-02,Backlog,Storefront-to-commerce and Ascent API endpoints specified
-P1-07,Define customer authentication ownership,Phase 1,Critical,stream:commerce,P0-03;P1-01,Backlog,Single source of truth for customer auth confirmed
-P1-08,Define payment-provider interface,Phase 1,High,stream:integrations,P1-01,Backlog,Adapter interface supports COD and async webhook PSPs
-P1-09,Define courier-provider interface,Phase 1,High,stream:integrations,P1-01,Backlog,Adapter interface supports manual dispatch and API couriers
-P1-10,Define localization architecture,Phase 1,Critical,stream:storefront,P1-02,Backlog,en/ar/ckb locale strategy RTL layout and translation storage defined
-P1-11,Test a customized T-shirt order through the proposed architecture,Phase 1,Critical,stream:commerce,P1-01;P1-05;P1-06,Backlog,End-to-end PoC COD order with customization visible in admin
-P1-12,Approve architecture and document trade-offs,Phase 1,Critical,stream:governance,P1-11,Backlog,M1 architecture gate signed off before Phase 2
+P1-01,Finalize Medusa v2 versus Vendure decision,Phase 1,Critical,stream:commerce,P0-02,In Progress,Decision ADR recorded with customization extensibility proof
+P1-02,Validate Next.js architecture,Phase 1,Critical,stream:storefront,P0-02,Done,App Router + localized routing + API integration verified by build and route tests
+P1-03,Validate PostgreSQL/Supabase compatibility,Phase 1,Critical,stream:commerce,P1-01,Blocked,Commerce engine migrations run cleanly against Postgres/Supabase
+P1-04,Define Redis and background-worker requirements,Phase 1,High,stream:commerce,P1-01,Done,Queues and caching requirements documented
+P1-05,Define Ascent customization module boundaries,Phase 1,Critical,stream:design-studio,P0-04,Done,Module contracts for design projects and order snapshots defined
+P1-06,Define API communication architecture,Phase 1,Critical,stream:commerce,P1-01;P1-02,Done,Storefront-to-commerce and Ascent API endpoints specified
+P1-07,Define customer authentication ownership,Phase 1,Critical,stream:commerce,P0-03;P1-01,Done,Single source of truth for customer auth confirmed
+P1-08,Define payment-provider interface,Phase 1,High,stream:integrations,P1-01,Done,Adapter interface supports COD and async webhook PSPs
+P1-09,Define courier-provider interface,Phase 1,High,stream:integrations,P1-01,Done,Adapter interface supports manual dispatch and API couriers
+P1-10,Define localization architecture,Phase 1,Critical,stream:storefront,P1-02,Done,en/ar/ckb locale strategy RTL layout and translation storage defined
+P1-11,Test a customized T-shirt order through the proposed architecture,Phase 1,Critical,stream:commerce,P1-01;P1-05;P1-06,In Progress,End-to-end PoC COD order with customization visible in admin
+P1-12,Approve architecture and document trade-offs,Phase 1,Critical,stream:governance,P1-11,Blocked,M1 architecture gate signed off before Phase 2
 P2-01,Set up monorepo structure,Phase 2,Critical,stream:governance,P1-12,Backlog,Workspace packages and apps compile cleanly
 P2-02,Configure TypeScript and shared configuration,Phase 2,High,stream:governance,P2-01,Backlog,Shared tsconfig ESLint and formatting enforced
 P2-03,Set up Next.js storefront,Phase 2,Critical,stream:storefront,P2-01,Backlog,Next.js app builds and serves localized routes

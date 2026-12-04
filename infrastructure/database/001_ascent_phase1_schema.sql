@@ -72,3 +72,11 @@ CREATE TABLE IF NOT EXISTS ascent_order_design_snapshots (
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_ascent_snapshot_order_line
   ON ascent_order_design_snapshots (medusa_order_id, medusa_line_item_id);
+
+-- These tables are managed through the server-side Medusa connection. Keep
+-- direct Supabase Data API roles from reading or changing customer designs
+-- and order snapshots; no anon/authenticated policies are intentionally added.
+ALTER TABLE ascent_garment_templates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ascent_design_projects ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ascent_exchange_rates ENABLE ROW LEVEL SECURITY;
+ALTER TABLE ascent_order_design_snapshots ENABLE ROW LEVEL SECURITY;

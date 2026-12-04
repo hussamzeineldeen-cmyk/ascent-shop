@@ -1,6 +1,6 @@
 # ADR-001: Commerce Engine, Storefront, PostgreSQL & Redis Architecture
 
-**Status:** Proposed for Phase 1 PoC Approval (`P1-01`, `P1-02`, `P1-03`, `P1-04`)  
+**Status:** Medusa v2 is the Phase 1 candidate; final approval remains gated on the vertical-slice proof (`P1-11` / `P1-12`).  
 **Date:** 2026-12-04
 
 ---
@@ -22,6 +22,8 @@ Ascent Shop is migrating from a Firebase-backed Vite SPA (`main`) to a headless 
 **Decision:** Select **Medusa v2** as the primary commerce engine for the Phase 1 Proof of Concept (`P1-11`).  
 **Fallback Trigger:** If Medusa v2's workflow price-override mechanism or MikroORM migration behavior with custom line-item customization snapshots introduces blocking friction during `P1-11`, evaluate **Vendure** against the same customized T-shirt vertical slice before locking `P1-12`.
 
+**P1-01 evidence reviewed:** Medusa documents custom item pricing through a server-side workflow that calculates a price and supplies `unit_price` to its cart workflow. Vendure documents an `OrderItemPriceCalculationStrategy` that receives line custom fields and returns the unit price. Both provide a viable pricing extension point. Medusa remains the leading candidate because the current prototype and API plan use its workflow and REST model; the order-snapshot transaction and database migration risks remain unproven until `P1-11` runs. See [Medusa custom item pricing](https://docs.medusajs.com/resources/examples/guides/custom-item-price) and [Vendure price calculation strategy](https://docs.vendure.io/current/framework/reference/typescript-api/orders/order-item-price-calculation-strategy).
+
 ### P1-02 — Storefront Architecture: Next.js App Router (Vercel)
 - **Routing:** Localized segment `app/[locale]/...` (`en`, `ar`, `ckb`) managed by `next-intl` middleware.
 - **Rendering boundary:**
@@ -35,6 +37,7 @@ Ascent Shop is migrating from a Firebase-backed Vite SPA (`main`) to a headless 
   - Medusa v2 core tables use Medusa's built-in MikroORM migrations.
   - Ascent custom modules (`ascent_design`, `ascent_pricing`, `ascent_fulfillment`) use explicit `ascent_*` table prefixes and foreign keys / module links rather than altering Medusa core tables directly.
 - **Connection pooling rule:** Run MikroORM CLI migrations against the **direct/session** Postgres connection (port `5432`, non-PgBouncer transaction mode) so DDL locks and prepared statements behave reliably.
+- **Supabase API exposure:** The Ascent tables are server-managed and must not be exposed to browser roles. The Phase 1 SQL enables RLS on every custom table without adding `anon` or `authenticated` policies; Medusa accesses them through its server-side database connection. See [Supabase API security](https://supabase.com/docs/guides/api/securing-your-api).
 
 ### P1-04 — Redis & Background Worker Requirements
 - **Redis responsibilities:**
