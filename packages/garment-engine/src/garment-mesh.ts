@@ -338,20 +338,8 @@ export function buildStudioGarment3D(params: {
     const hemBack = hemFront.map((point) => new THREE.Vector3(point.x, point.y, -point.z * 0.92));
     const hemSeamFront = createSeam(hemFront, 0.0025, stitchMat);
     const hemSeamBack = createSeam(hemBack.reverse(), 0.0025, stitchMat);
-    const shoulderSeamLeft = createSeam([
-      new THREE.Vector3(-0.17 * wBoost, 0.59, 0.105),
-      new THREE.Vector3(-0.28 * wBoost, 0.575, 0.17),
-      new THREE.Vector3(-0.41 * wBoost, 0.52, 0.145),
-      new THREE.Vector3(-0.49 * wBoost, 0.45, 0),
-    ], 0.002, stitchMat);
-    const shoulderSeamRight = createSeam([
-      new THREE.Vector3(0.17 * wBoost, 0.59, 0.105),
-      new THREE.Vector3(0.28 * wBoost, 0.575, 0.17),
-      new THREE.Vector3(0.41 * wBoost, 0.52, 0.145),
-      new THREE.Vector3(0.49 * wBoost, 0.45, 0),
-    ], 0.002, stitchMat);
-    bodyPivot.add(hemSeamFront, hemSeamBack, shoulderSeamLeft, shoulderSeamRight);
-    disposables.push(stitchMat, hemSeamFront.geometry, hemSeamBack.geometry, shoulderSeamLeft.geometry, shoulderSeamRight.geometry);
+    bodyPivot.add(hemSeamFront, hemSeamBack);
+    disposables.push(stitchMat, hemSeamFront.geometry, hemSeamBack.geometry);
 
     if (garment === 'hoodie') {
       const pocketGeo = roundedPanel(0.46, 0.22, 0.018);
