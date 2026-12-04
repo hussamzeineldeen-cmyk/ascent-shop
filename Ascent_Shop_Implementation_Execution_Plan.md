@@ -1386,3 +1386,27 @@ and leave the current production code untouched.
 
 **The first approval gate is the complete customized T-shirt test
 order.** Once that works, proceed with the full implementation.
+
+------------------------------------------------------------------------
+
+# 15. Current Execution Checkpoint & Handoff
+
+**Last updated:** 2026-12-04  
+**Active integration branch:** `develop` (synced to `main`)  
+**Source of truth for task statuses:** `docs/operations/github-project-backlog.csv` and `docs/testing/phase-1-validation.md`
+
+### Completed Milestones
+- **Phase 0 (`P0-01`..`P0-10`): Done (10/10)** — Repo audit, Firebase/3D/AR inventory, branching rules, coding conventions, and backlog pack complete.
+- **Phase 1 (`P1-01`..`P1-12`): Done (12/12, Gate M1 cleared)** — Medusa v2 selected (`ADR-001`), Next.js App Router (`en`/`ar`/`ckb`), Supabase PostgreSQL 17 + RLS + `ascent_*` schema, Upstash Redis (`cache`, `event-bus`, `workflow-engine`, `locking`), and end-to-end PoC COD order (`POST /api/ascent/poc-orders` -> Medusa `POST /store/ascent/poc-orders` -> `ascent_design_projects` & `ascent_order_design_snapshots`) verified live.
+- **Phase 2 (`P2-01`..`P2-11`, `P2-14`, `P2-15`): Done (13/15)** — `pnpm` monorepo (`apps/storefront`, `apps/commerce`, `packages/pricing`, `packages/integrations`, `packages/garment-engine`), shared `tsconfig.base.json`, GitHub Actions CI (`.github/workflows/ci.yml`), structured logger, Supabase Storage adapter, and forward DB migrations.
+  - **Remaining in Phase 2 (`In Progress`):** `P2-12` (live Vercel preview deployment using `apps/storefront/vercel.json`) and `P2-13` (live persistent staging host for `apps/commerce/Dockerfile`).
+- **Additional Implemented Foundations:**
+  - `P6-01`: `@ascent/pricing` integer minor-unit USD/IQD pricing engine (`packages/pricing`).
+  - `@ascent/garment-engine` (`packages/garment-engine`): 9-garment registry, PBR fabric normal maps, vertex cloth-sway shader, print-zone canvas textures, and mobile/software-WebGL rendering profile.
+  - Storefront UI/UX (`apps/storefront`): Responsive RTL/LTR header & mobile navigation (`EN`/`AR`/`CKB` with `Plus Jakarta Sans`, `Cormorant Garamond`, `JetBrains Mono`, `Noto Sans Arabic`), `GarmentStage3D`, and initial `/products`, `/customize/[garment]`, `/cart`, `/checkout`, and `/order-confirmation/[orderId]` routes.
+  - Medusa Admin (`apps/commerce`): Admin Dashboard accessible at `http://localhost:9000/app` with initial admin user created in Supabase Postgres.
+
+### Where to Pick Up Next
+1. **Finish Phase 2 external hosting (`P2-12`, `P2-13`):** Connect Vercel preview and a persistent staging host for `@ascent/commerce`.
+2. **Execute Phase 3 (`P3-01`..`P3-15`):** Configure real Medusa products, size/color variants, USD/IQD regions, customer accounts, persistent Medusa carts/orders, and inventory.
+3. **Continue Phase 4–11:** Wire storefront PLP/PDP/Cart/Checkout (`Phase 4`) and Admin custom sections (`Phase 5`) to live Medusa catalog/cart/order workflows, followed by full Design Studio (`Phase 7`), GLB/UV 3D models (`Phase 8`), MediaPipe AR (`Phase 9`), payment/courier/AI adapters (`Phase 10`), and production dashboard (`Phase 11`).
