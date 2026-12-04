@@ -1,15 +1,30 @@
 import 'dotenv/config';
 import fs from 'node:fs';
 import path from 'node:path';
-import { getPgPool } from '../lib/db.js';
+import { Pool } from 'pg';
 
 async function main() {
+  const connectionString = process.env.DATABASE_URL;
+  if (!connectionString || connectionString.includes('<project-ref>')) {
+    throw new Error(
+      'DATABASE_URL is not configured in apps/commerce/.env. Paste your Supabase PostgreSQL URL first.',
+    );
+  }
+
   const schemaPath = path.resolve(
     process.cwd(),
     '../../infrastructure/database/001_ascent_phase1_schema.sql',
   );
   const sql = fs.readFileSync(schemaPath, 'utf8');
-  const pool = getPgPool();
+  const isLocal = connectionString.includes('localhost') || connectionString.includes('127.0.0.1');
+  const urlObj = new URL(connectionString);
+  if (!isLocal) {
+    urlObj.searchParams.delete('sslmode');
+  }
+  const pool = new Pool({
+    connectionString: urlObj.toString(),
+    ssl: isLocal ? undefined : { rejectUnauthorized: false },
+  });
 
   try {
     await pool.query(sql);

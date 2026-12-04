@@ -6,7 +6,7 @@ import {
   type CurrencyCode,
   type PricedLayerInput,
 } from '@ascent/pricing';
-import { getActiveExchangeRate, getPgPool } from '../../../../lib/db.js';
+import { getActiveExchangeRate, getPgPool } from '../../../../lib/db.ts';
 
 interface PocOrderBody {
   currency?: CurrencyCode;

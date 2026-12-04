@@ -1,5 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from '@medusajs/framework/http';
-import { getPgPool } from '../../../../../lib/db.js';
+import { getPgPool } from '../../../../../lib/db.ts';
 
 export async function PATCH(req: MedusaRequest, res: MedusaResponse) {
   const id = req.params.id;

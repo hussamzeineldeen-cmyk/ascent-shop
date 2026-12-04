@@ -4,7 +4,7 @@ import {
   type CurrencyCode,
   type PricedLayerInput,
 } from '@ascent/pricing';
-import { getActiveExchangeRate } from '../../../../../lib/db.js';
+import { getActiveExchangeRate } from '../../../../../lib/db.ts';
 
 interface QuoteRequestBody {
   currency?: CurrencyCode;

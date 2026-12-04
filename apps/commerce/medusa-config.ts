@@ -14,9 +14,32 @@ function requiredSecret(name: 'JWT_SECRET' | 'COOKIE_SECRET') {
   return localSecret;
 }
 
-module.exports = defineConfig({
+const rawDatabaseUrl = process.env.DATABASE_URL;
+const isLocalDb =
+  !rawDatabaseUrl ||
+  rawDatabaseUrl.includes('localhost') ||
+  rawDatabaseUrl.includes('127.0.0.1');
+const normalizedDatabaseUrl = (() => {
+  if (!rawDatabaseUrl || isLocalDb) return rawDatabaseUrl;
+  try {
+    const u = new URL(rawDatabaseUrl);
+    u.searchParams.delete('sslmode');
+    return u.toString();
+  } catch {
+    return rawDatabaseUrl;
+  }
+})();
+
+export default defineConfig({
   projectConfig: {
-    databaseUrl: process.env.DATABASE_URL,
+    databaseUrl: normalizedDatabaseUrl,
+    databaseDriverOptions: isLocalDb
+      ? undefined
+      : {
+          connection: {
+            ssl: { rejectUnauthorized: false },
+          },
+        },
     redisUrl: process.env.REDIS_URL,
     http: {
       storeCors: process.env.STORE_CORS ?? 'http://localhost:3001',
@@ -26,4 +49,48 @@ module.exports = defineConfig({
       cookieSecret: requiredSecret('COOKIE_SECRET'),
     },
   },
+  modules: [
+    {
+      resolve: '@medusajs/medusa/caching',
+      options: {
+        providers: [
+          {
+            resolve: '@medusajs/caching-redis',
+            id: 'caching-redis',
+            is_default: true,
+            options: { redisUrl: process.env.REDIS_URL },
+          },
+        ],
+      },
+    },
+    {
+      resolve: '@medusajs/medusa/event-bus-redis',
+      options: {
+        redisUrl: process.env.REDIS_URL,
+        jobOptions: {
+          removeOnComplete: { age: 3600, count: 1000 },
+          removeOnFail: { age: 3600, count: 1000 },
+        },
+      },
+    },
+    {
+      resolve: '@medusajs/medusa/workflow-engine-redis',
+      options: {
+        redis: { redisUrl: process.env.REDIS_URL },
+      },
+    },
+    {
+      resolve: '@medusajs/medusa/locking',
+      options: {
+        providers: [
+          {
+            resolve: '@medusajs/medusa/locking-redis',
+            id: 'locking-redis',
+            is_default: true,
+            options: { redisUrl: process.env.REDIS_URL },
+          },
+        ],
+      },
+    },
+  ],
 });

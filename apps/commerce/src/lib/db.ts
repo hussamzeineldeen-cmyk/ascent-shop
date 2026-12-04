@@ -10,11 +10,14 @@ export function getPgPool(): Pool {
         'DATABASE_URL is not configured in apps/commerce/.env. Paste your Supabase PostgreSQL URL first.',
       );
     }
+    const isLocal = connectionString.includes('localhost') || connectionString.includes('127.0.0.1');
+    const urlObj = new URL(connectionString);
+    if (!isLocal) {
+      urlObj.searchParams.delete('sslmode');
+    }
     pool = new Pool({
-      connectionString,
-      ssl: connectionString.includes('localhost')
-        ? undefined
-        : { rejectUnauthorized: false },
+      connectionString: urlObj.toString(),
+      ssl: isLocal ? undefined : { rejectUnauthorized: false },
     });
   }
   return pool;

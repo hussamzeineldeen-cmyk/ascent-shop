@@ -1,3 +1,11 @@
+function getCommerceHeaders(): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (process.env.MEDUSA_PUBLISHABLE_KEY) {
+    headers['x-publishable-api-key'] = process.env.MEDUSA_PUBLISHABLE_KEY;
+  }
+  return headers;
+}
+
 export async function GET() {
   const baseUrl = process.env.MEDUSA_BACKEND_URL;
   if (!baseUrl) {
@@ -5,8 +13,9 @@ export async function GET() {
   }
   try {
     const upstream = await fetch(new URL('/store/ascent/poc-orders', baseUrl), {
+      headers: getCommerceHeaders(),
       cache: 'no-store',
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(25000),
     });
     const data = await upstream.json().catch(() => ({}));
     return Response.json(data, { status: upstream.status });
@@ -24,9 +33,12 @@ export async function POST(request: Request) {
     const body = await request.json();
     const upstream = await fetch(new URL('/store/ascent/poc-orders', baseUrl), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...getCommerceHeaders(),
+      },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(8000),
+      signal: AbortSignal.timeout(25000),
     });
     const data = await upstream.json().catch(() => ({}));
     return Response.json(data, { status: upstream.status });
