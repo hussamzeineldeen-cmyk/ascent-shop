@@ -1,7 +1,7 @@
 # Phase 1 Architecture Validation
 
 **Last updated:** 2026-12-04  
-**Branch:** `feature/p1-architecture-poc`
+**Branch:** `feature/p2-infrastructure`
 
 ## Verified
 
@@ -23,7 +23,8 @@
 - `pnpm --dir apps/commerce typecheck` — passed.
 - `pnpm --dir apps/commerce build` — passed.
 - `pnpm --filter @ascent/commerce db:migrate` - passed; modules were current and migration scripts completed.
-- Medusa runtime started on port 9000 with Redis cache, event bus, workflow engine, and locking connections established.
+- Medusa runtime started on port 9000; `/health` returned HTTP 200, and logs confirmed Redis cache, event bus, workflow engine, and locking connections.
+- Upstash REST and TCP both passed ping and temporary set/get/delete round-trips; temporary keys were removed.
 - `pnpm --filter @ascent/storefront typecheck` and `pnpm --filter @ascent/storefront build` - passed.
 
 
