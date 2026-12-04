@@ -1,8 +1,40 @@
 {
   "home": {
-    "eyebrow": "بۆ ئەوەی تۆ نیشانی دەدەیت",
-    "title": "بیکە بە هی خۆت.",
-    "description": "جلێک هەڵبژێرە، دیزاینەکەت دروست بکە و پێش زیادکردنی بزانە نرخەکە چەندە.",
+    "eyebrow": "ئەسێنت شۆپ · نموونەی قۆناغی یەکەم",
+    "title": "تاقیکردنەوەی تیشێرتی دیزاینکراو",
+    "description": "ڕەنگ و قەبارە هەڵبژێرە، دیزاینێکی پێشەوە زیاد بکە، نرخ بە دۆلار یان دیناری عێراقی ببینە و داواکاری پارەدان لە کاتی گەیاندن بنێرە.",
     "commerceStatus": "پەیوەندی فرۆشگا"
+  },
+  "poc": {
+    "productTitle": "تیشێرتی قورسی ئەسێنت",
+    "currencyLabel": "دراو",
+    "colorLabel": "ڕەنگ",
+    "black": "ڕەش",
+    "white": "سپی",
+    "sizeLabel": "قەبارە",
+    "designLabel": "دیزاینی پێشەوە",
+    "tierLabel": "قەبارەی دیزاین",
+    "tierSmall": "بچووک (+$2)",
+    "tierMedium": "مامناوەند (+$4)",
+    "tierLarge": "گەورە (+$6)",
+    "customNameLabel": "ناوی تایبەت (ئارەزوومەندانە)",
+    "customNamePlaceholder": "نموونە: ASCENT",
+    "quantityLabel": "بڕ",
+    "basePrice": "نرخی سەرەکی تیشێرت",
+    "customizationPrice": "تێچووی دیزاین",
+    "deliveryPrice": "گەیاندن (عێراق)",
+    "totalPrice": "کۆی گشتی",
+    "checkoutTitle": "پارەدان لە کاتی گەیاندن (COD)",
+    "nameLabel": "ناوی تەواو",
+    "emailLabel": "ئیمەیڵ",
+    "phoneLabel": "ژمارەی مۆبایل (+964...)",
+    "governorateLabel": "پارێزگا",
+    "cityLabel": "شار",
+    "addressLabel": "ناونیشانی تەواو",
+    "submitOrder": "ناردنی داواکاری تاقیکردنەوە",
+    "submitting": "پشکنین و دروستکردنی داواکاری...",
+    "orderConfirmed": "داواکاری COD پەسەندکرا",
+    "orderIdLabel": "ژمارەی داواکاری",
+    "snapshotIdLabel": "ناسنامەی وێنەی دیزاینی پارێزراو"
   }
 }

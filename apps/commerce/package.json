@@ -7,7 +7,8 @@
     "dev": "medusa develop",
     "start": "medusa start",
     "typecheck": "tsc --noEmit",
-    "db:migrate": "medusa db:migrate"
+    "db:migrate": "medusa db:migrate",
+    "db:ascent-schema": "node --experimental-strip-types src/scripts/apply-ascent-schema.ts"
   },
   "dependencies": {
     "@ascent/integrations": "workspace:*",
@@ -23,6 +24,7 @@
   },
   "devDependencies": {
     "@types/node": "^22.14.0",
+    "@types/pg": "^8.23.1",
     "ts-node": "10.9.2",
     "typescript": "^5.8.3"
   }
