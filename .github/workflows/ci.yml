@@ -1,0 +1,59 @@
+name: Ascent Shop CI
+
+on:
+  push:
+    branches:
+      - develop
+  pull_request:
+    branches:
+      - develop
+      - main
+
+concurrency:
+  group: ascent-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Typecheck, Unit Tests & Builds
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Run @ascent/pricing unit tests
+        run: node --experimental-strip-types --test packages/pricing/src/index.test.ts
+
+      - name: Run @ascent/storefront unit tests
+        run: pnpm --filter @ascent/storefront test
+
+      - name: Typecheck @ascent/storefront
+        run: pnpm --filter @ascent/storefront run typecheck
+
+      - name: Typecheck @ascent/commerce
+        run: pnpm --filter @ascent/commerce run typecheck
+
+      - name: Build @ascent/storefront
+        env:
+          MEDUSA_BACKEND_URL: http://localhost:9000
+        run: pnpm --filter @ascent/storefront run build
+
+      - name: Build @ascent/commerce
+        env:
+          JWT_SECRET: ci-build-only-jwt-secret
+          COOKIE_SECRET: ci-build-only-cookie-secret
+        run: pnpm --filter @ascent/commerce run build
