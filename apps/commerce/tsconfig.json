@@ -1,9 +1,0 @@
-{
-  "extends": "../../tsconfig.base.json",
-  "compilerOptions": {
-    "rootDir": ".",
-    "types": ["node"]
-  },
-  "include": ["medusa-config.ts", "src/**/*.ts"],
-  "exclude": ["node_modules", ".medusa"]
-}
