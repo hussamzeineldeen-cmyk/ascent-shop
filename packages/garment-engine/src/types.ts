@@ -9,7 +9,7 @@ export type GarmentTypeId =
   | 'tote'
   | 'mug';
 
-export type GarmentColorId = 'black' | 'white';
+export type GarmentColorId = 'black' | 'white' | 'neon_purple' | 'neon_blue';
 export type GarmentSizeId = 'XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'OS';
 export type PrintSideId = 'front' | 'back' | 'left_sleeve' | 'right_sleeve';
 export type CameraPresetId = PrintSideId | 'collar';

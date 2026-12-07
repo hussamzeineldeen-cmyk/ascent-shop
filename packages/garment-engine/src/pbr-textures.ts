@@ -8,11 +8,15 @@ import type {
 export const FABRIC_BASE_HEX: Record<GarmentColorId, string> = {
   black: '#17191C',
   white: '#EEECE5',
+  neon_purple: '#7C3AED',
+  neon_blue: '#0EA5E9',
 };
 
 export const FABRIC_TRIM_HEX: Record<GarmentColorId, string> = {
   black: '#101116',
   white: '#E6E5DD',
+  neon_purple: '#5B21B6',
+  neon_blue: '#0284C7',
 };
 
 function makeNormalDataTexture(
@@ -104,7 +108,7 @@ function drawProceduralEmblem(
   layer: GarmentLayerVisual,
   clothColor: GarmentColorId,
 ) {
-  const ink = clothColor === 'black' ? '#F5F4EE' : '#141518';
+  const ink = clothColor === 'white' ? '#141518' : '#F5F4EE';
   const gold = '#D4AF37';
   const cx = size * 0.5;
   const cy = size * 0.5;
@@ -219,7 +223,13 @@ export class SidePrintCanvasRenderer {
 
       const img = layer.artworkSrc ? this.getOrLoadImage(layer.artworkSrc) : null;
       if (img) {
-        ctx.drawImage(img, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+        const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
+        const drawW = aspect >= 1 ? drawSize : drawSize * aspect;
+        const drawH = aspect >= 1 ? drawSize / aspect : drawSize;
+        if (clothColor !== 'white' && layer.artworkSrc?.includes('/images/designs/')) {
+          ctx.globalCompositeOperation = 'screen';
+        }
+        ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
       } else {
         const tmp = document.createElement('canvas');
         tmp.width = 256;
