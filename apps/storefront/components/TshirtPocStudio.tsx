@@ -2,12 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import dynamic from 'next/dynamic';
-import { RotateCcw, RotateCw, Sun, Trash2, Upload, Wind } from 'lucide-react';
+import { Layers, Plus, RotateCcw, RotateCw, Shield, Sun, Trash2, Upload, Wind } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRouter } from '../i18n/navigation';
 import {
+  FOOTBALL_TEAM_KITS,
   GARMENT_MODEL_REGISTRY,
   getSupportedPrintSides,
+  type FootballTeamKit,
+  type GarmentCategoryId,
   type GarmentColorId,
   type GarmentLayerVisual,
   type GarmentSizeId,
@@ -49,6 +52,43 @@ const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml']);
 
 const GARMENT_IDS = Object.keys(GARMENT_MODEL_REGISTRY) as GarmentTypeId[];
+const GARMENT_CATEGORIES: Array<'all' | GarmentCategoryId> = [
+  'all',
+  'summer',
+  'winter',
+  'football',
+  'basketball',
+  'caps',
+  'accessories',
+];
+
+interface StudioDesignLayer {
+  id: string;
+  side: PrintSideId;
+  designMode: 'demo' | 'upload';
+  designId: string;
+  uploadedArtwork: { name: string; dataUrl: string } | null;
+  tier: DesignSizeTier;
+  scale: number;
+  x: number;
+  y: number;
+  rotationDeg: number;
+}
+
+function createDefaultLayer(side: PrintSideId = 'front', id = 'layer-1'): StudioDesignLayer {
+  return {
+    id,
+    side,
+    designMode: 'demo',
+    designId: 'ascent-03',
+    uploadedArtwork: null,
+    tier: 'medium',
+    scale: 0.85,
+    x: 0,
+    y: 0.12,
+    rotationDeg: 0,
+  };
+}
 
 export function TshirtPocStudio({ initialGarment = 'tshirt' }: { initialGarment?: GarmentTypeId }) {
   const t = useTranslations('poc');
@@ -56,22 +96,22 @@ export function TshirtPocStudio({ initialGarment = 'tshirt' }: { initialGarment?
   const { addItem } = useCart();
 
   const [garment, setGarment] = useState<GarmentTypeId>(initialGarment);
+  const [garmentCategory, setGarmentCategory] = useState<'all' | GarmentCategoryId>('all');
   const [currency, setCurrency] = useState<CurrencyCode>('USD');
   const [color, setColor] = useState<GarmentColorId>('black');
   const [size, setSize] = useState<GarmentSizeId>('M');
   const [activeSide, setActiveSide] = useState<PrintSideId>('front');
-  const [designMode, setDesignMode] = useState<'demo' | 'upload'>('demo');
   const [designCategory, setDesignCategory] = useState<DesignCategoryId>('all');
-  const [designId, setDesignId] = useState<string>('ascent-03');
-  const [uploadedArtwork, setUploadedArtwork] = useState<{ name: string; dataUrl: string } | null>(null);
+  const [designLayers, setDesignLayers] = useState<StudioDesignLayer[]>(() => [
+    createDefaultLayer('front', 'layer-1'),
+  ]);
+  const [selectedLayerId, setSelectedLayerId] = useState<string>('layer-1');
   const [uploadError, setUploadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const [designTier, setDesignTier] = useState<DesignSizeTier>('medium');
-  const [designScale, setDesignScale] = useState<number>(0.85);
   const [customName, setCustomName] = useState('');
-  const [offsetX, setOffsetX] = useState(0);
-  const [offsetY, setOffsetY] = useState(0.12);
-  const [rotationDeg, setRotationDeg] = useState(0);
+  const [footballTeamId, setFootballTeamId] = useState<string>('iraq');
+  const [playerName, setPlayerName] = useState('');
+  const [playerNumber, setPlayerNumber] = useState('10');
   const [quantity, setQuantity] = useState(1);
 
   const [lightingMood, setLightingMood] = useState<StageLightingMood>('gallery_daylight');
@@ -86,6 +126,49 @@ export function TshirtPocStudio({ initialGarment = 'tshirt' }: { initialGarment?
 
   const modelDef = GARMENT_MODEL_REGISTRY[garment];
   const supportedSides = useMemo(() => getSupportedPrintSides(garment), [garment]);
+  const isFootballJersey = garment === 'football_jersey';
+  const selectedTeamKit: FootballTeamKit | null = useMemo(
+    () => (isFootballJersey ? FOOTBALL_TEAM_KITS.find((k) => k.id === footballTeamId) ?? null : null),
+    [isFootballJersey, footballTeamId],
+  );
+  const visibleGarmentIds = useMemo(
+    () =>
+      garmentCategory === 'all'
+        ? GARMENT_IDS
+        : GARMENT_IDS.filter((id) => GARMENT_MODEL_REGISTRY[id].category === garmentCategory),
+    [garmentCategory],
+  );
+
+  const activeLayer = useMemo(
+    () => designLayers.find((l) => l.id === selectedLayerId) ?? designLayers[0] ?? null,
+    [designLayers, selectedLayerId],
+  );
+
+  const updateActiveLayer = (updater: (layer: StudioDesignLayer) => StudioDesignLayer) => {
+    if (!activeLayer) return;
+    setDesignLayers((prev) => prev.map((l) => (l.id === activeLayer.id ? updater(l) : l)));
+  };
+
+  const handleAddLayer = () => {
+    const nextId = `layer-${Date.now().toString(36)}`;
+    const nextLayer: StudioDesignLayer = {
+      ...createDefaultLayer(activeSide, nextId),
+      designId: DEMO_DESIGN_CATALOG[designLayers.length % DEMO_DESIGN_CATALOG.length]?.id ?? 'ascent-03',
+      y: designLayers.length % 2 === 0 ? 0.12 : -0.18,
+    };
+    setDesignLayers((prev) => [...prev, nextLayer]);
+    setSelectedLayerId(nextId);
+  };
+
+  const handleRemoveLayer = (id: string) => {
+    setDesignLayers((prev) => {
+      const next = prev.filter((l) => l.id !== id);
+      if (selectedLayerId === id && next[0]) {
+        setSelectedLayerId(next[0].id);
+      }
+      return next;
+    });
+  };
 
   const handleSelectGarment = (nextGarment: GarmentTypeId) => {
     setGarment(nextGarment);
@@ -97,6 +180,9 @@ export function TshirtPocStudio({ initialGarment = 'tshirt' }: { initialGarment?
     if (!nextSides.includes(activeSide)) {
       setActiveSide('front');
     }
+    setDesignLayers((prev) =>
+      prev.map((layer) => (nextSides.includes(layer.side) ? layer : { ...layer, side: 'front' })),
+    );
   };
 
   const handleFileChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -111,8 +197,24 @@ export function TshirtPocStudio({ initialGarment = 'tshirt' }: { initialGarment?
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
-        setUploadedArtwork({ name: file.name, dataUrl: reader.result });
-        setDesignMode('upload');
+        const uploaded = { name: file.name, dataUrl: reader.result };
+        if (activeLayer) {
+          updateActiveLayer((layer) => ({
+            ...layer,
+            uploadedArtwork: uploaded,
+            designMode: 'upload',
+          }));
+        } else {
+          const nextId = `layer-${Date.now().toString(36)}`;
+          setDesignLayers([
+            {
+              ...createDefaultLayer(activeSide, nextId),
+              uploadedArtwork: uploaded,
+              designMode: 'upload',
+            },
+          ]);
+          setSelectedLayerId(nextId);
+        }
       }
     };
     reader.readAsDataURL(file);
@@ -137,68 +239,107 @@ export function TshirtPocStudio({ initialGarment = 'tshirt' }: { initialGarment?
     dRotationDeg: number;
     dScale?: number;
   }) => {
+    if (!activeLayer) return;
     const dirSign = activeSide === 'back' ? -1 : 1;
-    setOffsetX((prev) => Math.max(-0.65, Math.min(0.65, Number((prev + dx * dirSign).toFixed(3)))));
-    setOffsetY((prev) => Math.max(-0.65, Math.min(0.65, Number((prev + dy).toFixed(3)))));
-    if (dRotationDeg !== 0) {
-      setRotationDeg((prev) => {
-        let next = Math.round(prev + dRotationDeg);
-        if (next > 180) next -= 360;
-        if (next < -180) next += 360;
-        return next;
-      });
-    }
-    if (dScale !== 0) {
-      setDesignScale((prev) => {
-        const next = Math.max(0.42, Math.min(1.32, Number((prev + dScale).toFixed(3))));
-        setDesignTier(next <= 0.7 ? 'small' : next <= 0.98 ? 'medium' : 'large');
-        return next;
-      });
-    }
+    updateActiveLayer((prev) => {
+      let nextRot = prev.rotationDeg;
+      if (dRotationDeg !== 0) {
+        nextRot = Math.round(prev.rotationDeg + dRotationDeg);
+        if (nextRot > 180) nextRot -= 360;
+        if (nextRot < -180) nextRot += 360;
+      }
+      let nextScale = prev.scale;
+      let nextTier = prev.tier;
+      if (dScale !== 0) {
+        nextScale = Math.max(0.42, Math.min(1.32, Number((prev.scale + dScale).toFixed(3))));
+        nextTier = nextScale <= 0.7 ? 'small' : nextScale <= 0.98 ? 'medium' : 'large';
+      }
+      return {
+        ...prev,
+        x: Math.max(-0.65, Math.min(0.65, Number((prev.x + dx * dirSign).toFixed(3)))),
+        y: Math.max(-0.65, Math.min(0.65, Number((prev.y + dy).toFixed(3)))),
+        rotationDeg: nextRot,
+        scale: nextScale,
+        tier: nextTier,
+      };
+    });
   };
 
   const visualLayers: GarmentLayerVisual[] = useMemo(() => {
-    const selectedDesign = DEMO_DESIGN_CATALOG.find((d) => d.id === designId);
-    const useUploaded = designMode === 'upload' && uploadedArtwork !== null;
-    const list: GarmentLayerVisual[] = [
-      {
-        id: 'poc_design_layer',
-        side: activeSide,
+    const list: GarmentLayerVisual[] = designLayers.map((layer) => {
+      const selectedDesign = DEMO_DESIGN_CATALOG.find((d) => d.id === layer.designId);
+      const useUploaded = layer.designMode === 'upload' && layer.uploadedArtwork !== null;
+      return {
+        id: layer.id,
+        side: layer.side,
         kind: 'design',
-        label: useUploaded ? uploadedArtwork.name : (selectedDesign?.label ?? '#03 Crowned Lion Crest'),
-        artworkSrc: useUploaded ? uploadedArtwork.dataUrl : (selectedDesign?.artworkSrc ?? null),
-        x: offsetX,
-        y: offsetY,
-        scale: designScale,
-        rotationDeg,
-      },
-    ];
+        label: useUploaded
+          ? layer.uploadedArtwork!.name
+          : (selectedDesign?.label ?? '#03 Crowned Lion Crest'),
+        artworkSrc: useUploaded ? layer.uploadedArtwork!.dataUrl : (selectedDesign?.artworkSrc ?? null),
+        x: layer.x,
+        y: layer.y,
+        scale: layer.scale,
+        rotationDeg: layer.rotationDeg,
+      };
+    });
     if (customName.trim()) {
+      const baseX = activeLayer?.x ?? 0;
+      const baseY = activeLayer?.y ?? 0.12;
       list.push({
         id: 'poc_name_layer',
         side: activeSide,
         kind: 'custom_name',
         label: customName.trim().slice(0, 24),
         customText: customName.trim().slice(0, 24),
-        x: offsetX,
-        y: Math.max(-0.85, offsetY - 0.55),
+        x: baseX,
+        y: Math.max(-0.85, baseY - 0.55),
         scale: 0.72,
         rotationDeg: 0,
       });
     }
+    if (isFootballJersey && playerName.trim()) {
+      list.push({
+        id: 'football_player_name',
+        side: 'back',
+        kind: 'custom_name',
+        label: `Player: ${playerName.trim().toUpperCase().slice(0, 18)}`,
+        customText: playerName.trim().toUpperCase().slice(0, 18),
+        x: 0,
+        y: 0.36,
+        scale: 0.76,
+        rotationDeg: 0,
+      });
+    }
+    if (isFootballJersey && playerNumber.trim()) {
+      list.push({
+        id: 'football_player_number',
+        side: 'back',
+        kind: 'custom_name',
+        label: `#${playerNumber.trim().slice(0, 3)}`,
+        customText: playerNumber.trim().slice(0, 3),
+        x: 0,
+        y: -0.06,
+        scale: 1.32,
+        rotationDeg: 0,
+      });
+    }
     return list;
-  }, [designMode, designId, uploadedArtwork, designScale, activeSide, offsetX, offsetY, rotationDeg, customName]);
+  }, [designLayers, activeLayer, activeSide, customName, isFootballJersey, playerName, playerNumber]);
 
   const pricedLayers: PricedLayerInput[] = useMemo(
     () =>
-      visualLayers.map((l) => ({
-        id: l.id,
-        kind: l.kind,
-        side: l.side,
-        sizeTier: l.kind === 'custom_name' ? 'small' : designTier,
-        label: l.label,
-      })),
-    [visualLayers, designTier],
+      visualLayers.map((l) => {
+        const matched = designLayers.find((dl) => dl.id === l.id);
+        return {
+          id: l.id,
+          kind: l.kind,
+          side: l.side,
+          sizeTier: l.kind === 'custom_name' ? 'small' : (matched?.tier ?? 'medium'),
+          label: l.label,
+        };
+      }),
+    [visualLayers, designLayers],
   );
 
   useEffect(() => {
@@ -261,6 +402,7 @@ export function TshirtPocStudio({ initialGarment = 'tshirt' }: { initialGarment?
           windMode={windMode}
           autoSpin={autoSpin}
           resetSignal={resetSignal}
+          teamKit={selectedTeamKit}
           fallbackLabel={t('webglFallback')}
           onDesignTransform={handleDesignTransform}
         />
@@ -324,10 +466,26 @@ export function TshirtPocStudio({ initialGarment = 'tshirt' }: { initialGarment?
         </div>
 
         {/* Garment Model Picker */}
-        <div id="garment-select">
-          <span className="block text-xs text-neutral-400 mb-2">{t('garmentLabel')}</span>
-          <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-            {GARMENT_IDS.map((gId) => (
+        <div id="garment-select" className="space-y-2.5">
+          <span className="block text-xs text-neutral-400">{t('garmentLabel')}</span>
+          <div className="flex flex-wrap gap-1.5">
+            {GARMENT_CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setGarmentCategory(cat)}
+                className={`px-2.5 py-1 text-[11px] font-medium rounded-full border cursor-pointer ${
+                  garmentCategory === cat
+                    ? 'border-sky-400/70 bg-gradient-to-r from-violet-600/35 to-sky-500/30 text-sky-200'
+                    : 'border-purple-500/25 bg-[#070812] text-slate-300 hover:border-purple-400/50'
+                }`}
+              >
+                {t(`categories.${cat}`)}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            {visibleGarmentIds.map((gId) => (
               <button
                 key={gId}
                 type="button"
@@ -344,6 +502,65 @@ export function TshirtPocStudio({ initialGarment = 'tshirt' }: { initialGarment?
           </div>
         </div>
 
+        {/* Football / Soccer Country, Club, Player Name & Number (ONLY for football_jersey) */}
+        {isFootballJersey && (
+          <div className="rounded-xl border border-sky-400/35 bg-gradient-to-br from-[#0B1226] to-[#11142B] p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <Shield className="h-4 w-4 text-sky-400" />
+              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-sky-300">
+                {t('footballKitTitle')}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <label className="block">
+                <span className="block text-xs text-slate-300 mb-1">{t('footballTeamLabel')}</span>
+                <select
+                  value={footballTeamId}
+                  onChange={(e) => setFootballTeamId(e.target.value)}
+                  className="w-full rounded-lg border border-sky-400/30 bg-[#070812] px-3 py-2 text-xs text-white"
+                >
+                  <option value="none">Custom Color</option>
+                  {FOOTBALL_TEAM_KITS.map((kit) => (
+                    <option key={kit.id} value={kit.id}>
+                      {kit.name} ({kit.shortCode})
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="block text-xs text-slate-300 mb-1">{t('playerNameLabel')}</span>
+                <input
+                  type="text"
+                  maxLength={18}
+                  value={playerName}
+                  onFocus={() => setActiveSide('back')}
+                  onChange={(e) => {
+                    setPlayerName(e.target.value);
+                    setActiveSide('back');
+                  }}
+                  placeholder="MESSI / ALI"
+                  className="w-full rounded-lg border border-sky-400/30 bg-[#070812] px-3 py-2 text-xs uppercase text-white"
+                />
+              </label>
+              <label className="block">
+                <span className="block text-xs text-slate-300 mb-1">{t('playerNumberLabel')}</span>
+                <input
+                  type="text"
+                  maxLength={3}
+                  value={playerNumber}
+                  onFocus={() => setActiveSide('back')}
+                  onChange={(e) => {
+                    setPlayerNumber(e.target.value.replace(/\D/g, '').slice(0, 3));
+                    setActiveSide('back');
+                  }}
+                  placeholder="10"
+                  className="w-full rounded-lg border border-sky-400/30 bg-[#070812] px-3 py-2 text-xs font-mono text-white"
+                />
+              </label>
+            </div>
+          </div>
+        )}
+
         {/* Print Zone + Color + Size */}
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -354,7 +571,10 @@ export function TshirtPocStudio({ initialGarment = 'tshirt' }: { initialGarment?
                   <button
                     key={s}
                     type="button"
-                    onClick={() => setActiveSide(s)}
+                    onClick={() => {
+                      setActiveSide(s);
+                      updateActiveLayer((layer) => ({ ...layer, side: s }));
+                    }}
                     className={`px-2.5 py-1.5 text-xs font-medium rounded-lg border cursor-pointer transition-colors ${
                       activeSide === s
                         ? 'border-sky-400/70 bg-gradient-to-r from-violet-600 to-sky-500 text-white shadow-[0_0_12px_rgba(56,189,248,0.28)]'
@@ -421,6 +641,65 @@ export function TshirtPocStudio({ initialGarment = 'tshirt' }: { initialGarment?
           </div>
         </div>
 
+        {/* Multi-Layer Stack */}
+        <div className="rounded-xl border border-purple-500/25 bg-[#070812]/80 p-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Layers className="h-4 w-4 text-violet-400" />
+              <span className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-200">
+                {t('layersTitle')} ({designLayers.length})
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleAddLayer}
+              className="inline-flex items-center gap-1 rounded-lg border border-sky-400/50 bg-sky-500/15 px-2.5 py-1 text-xs font-semibold text-sky-200 hover:bg-sky-500/25 cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>{t('addLayer')}</span>
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {designLayers.map((layer, idx) => {
+              const selectedDesign = DEMO_DESIGN_CATALOG.find((d) => d.id === layer.designId);
+              const label =
+                layer.designMode === 'upload' && layer.uploadedArtwork
+                  ? layer.uploadedArtwork.name
+                  : (selectedDesign?.label ?? layer.designId);
+              const isSelected = activeLayer?.id === layer.id;
+              return (
+                <div
+                  key={layer.id}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs ${
+                    isSelected
+                      ? 'border-sky-400 bg-violet-600/25 text-white'
+                      : 'border-purple-500/25 bg-[#0E1122] text-slate-300'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedLayerId(layer.id);
+                      setActiveSide(layer.side);
+                    }}
+                    className="cursor-pointer truncate max-w-[160px]"
+                  >
+                    #{idx + 1} {label} ({t(`zones.${layer.side}`)})
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t('removeLayer')}
+                    onClick={() => handleRemoveLayer(layer.id)}
+                    className="text-slate-400 hover:text-rose-400 cursor-pointer"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Design & Placement Controls */}
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -428,18 +707,18 @@ export function TshirtPocStudio({ initialGarment = 'tshirt' }: { initialGarment?
             <div className="inline-flex rounded-lg border border-neutral-800 bg-neutral-900 p-1">
               <button
                 type="button"
-                onClick={() => setDesignMode('demo')}
+                onClick={() => updateActiveLayer((l) => ({ ...l, designMode: 'demo' }))}
                 className={`px-3 py-1 text-xs font-semibold rounded-md cursor-pointer ${
-                  designMode === 'demo' ? 'bg-gradient-to-r from-violet-600 to-sky-500 text-white' : 'text-slate-300 hover:text-white'
+                  (activeLayer?.designMode ?? 'demo') === 'demo' ? 'bg-gradient-to-r from-violet-600 to-sky-500 text-white' : 'text-slate-300 hover:text-white'
                 }`}
               >
                 {t('demoDesignsTab')}
               </button>
               <button
                 type="button"
-                onClick={() => setDesignMode('upload')}
+                onClick={() => updateActiveLayer((l) => ({ ...l, designMode: 'upload' }))}
                 className={`px-3 py-1 text-xs font-semibold rounded-md cursor-pointer ${
-                  designMode === 'upload' ? 'bg-gradient-to-r from-violet-600 to-sky-500 text-white' : 'text-slate-300 hover:text-white'
+                  activeLayer?.designMode === 'upload' ? 'bg-gradient-to-r from-violet-600 to-sky-500 text-white' : 'text-slate-300 hover:text-white'
                 }`}
               >
                 {t('customUploadTab')}
@@ -448,7 +727,7 @@ export function TshirtPocStudio({ initialGarment = 'tshirt' }: { initialGarment?
           </div>
 
           <div className="space-y-4">
-            {designMode === 'demo' ? (
+            {(activeLayer?.designMode ?? 'demo') === 'demo' ? (
               <div className="space-y-2.5">
                 <div className="flex flex-wrap gap-1.5">
                   {DESIGN_CATEGORIES.map((cat) => (
@@ -472,9 +751,19 @@ export function TshirtPocStudio({ initialGarment = 'tshirt' }: { initialGarment?
                       key={d.id}
                       type="button"
                       title={d.label}
-                      onClick={() => setDesignId(d.id)}
+                      onClick={() => {
+                        if (activeLayer) {
+                          updateActiveLayer((l) => ({ ...l, designId: d.id, designMode: 'demo' }));
+                        } else {
+                          const nextId = `layer-${Date.now().toString(36)}`;
+                          setDesignLayers([
+                            { ...createDefaultLayer(activeSide, nextId), designId: d.id },
+                          ]);
+                          setSelectedLayerId(nextId);
+                        }
+                      }}
                       className={`group relative aspect-square overflow-hidden rounded-lg border bg-black p-1 cursor-pointer transition ${
-                        designId === d.id
+                        activeLayer?.designId === d.id
                           ? 'border-sky-400 ring-2 ring-violet-500/60'
                           : 'border-purple-500/20 hover:border-sky-400/50'
                       }`}
@@ -499,12 +788,12 @@ export function TshirtPocStudio({ initialGarment = 'tshirt' }: { initialGarment?
                   onChange={handleFileChange}
                   className="hidden"
                 />
-                {uploadedArtwork ? (
+                {activeLayer?.uploadedArtwork ? (
                   <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-400/40 bg-neutral-900 px-3 py-2">
                     <div className="flex min-w-0 items-center gap-2.5">
-                      <img src={uploadedArtwork.dataUrl} alt={uploadedArtwork.name} className="h-8 w-8 rounded object-contain bg-neutral-800" />
+                      <img src={activeLayer.uploadedArtwork.dataUrl} alt={activeLayer.uploadedArtwork.name} className="h-8 w-8 rounded object-contain bg-neutral-800" />
                       <div className="min-w-0">
-                        <p className="truncate text-xs font-medium text-white">{uploadedArtwork.name}</p>
+                        <p className="truncate text-xs font-medium text-white">{activeLayer.uploadedArtwork.name}</p>
                         <p className="text-[11px] text-amber-300">{t('uploadedDesignActive')}</p>
                       </div>
                     </div>
@@ -519,7 +808,7 @@ export function TshirtPocStudio({ initialGarment = 'tshirt' }: { initialGarment?
                       <button
                         type="button"
                         aria-label={t('removeUpload')}
-                        onClick={() => { setUploadedArtwork(null); setDesignMode('demo'); }}
+                        onClick={() => updateActiveLayer((l) => ({ ...l, uploadedArtwork: null, designMode: 'demo' }))}
                         className="rounded-md border border-neutral-700 px-2 py-1 text-xs text-red-300 hover:border-red-400 cursor-pointer"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -543,11 +832,11 @@ export function TshirtPocStudio({ initialGarment = 'tshirt' }: { initialGarment?
             <label className="block">
               <span className="block text-xs text-neutral-400 mb-1.5">{t('tierLabel')}</span>
               <select
-                value={designTier}
+                value={activeLayer?.tier ?? 'medium'}
                 onChange={(e) => {
                   const nextTier = e.target.value as DesignSizeTier;
-                  setDesignTier(nextTier);
-                  setDesignScale(nextTier === 'small' ? 0.58 : nextTier === 'large' ? 1.12 : 0.85);
+                  const nextScale = nextTier === 'small' ? 0.58 : nextTier === 'large' ? 1.12 : 0.85;
+                  updateActiveLayer((l) => ({ ...l, tier: nextTier, scale: nextScale }));
                 }}
                 className="w-full rounded-lg border border-neutral-800 bg-neutral-900 px-3 py-2 text-sm text-white"
               >
@@ -564,11 +853,14 @@ export function TshirtPocStudio({ initialGarment = 'tshirt' }: { initialGarment?
             <button
               type="button"
               onClick={() => {
-                setOffsetX(0);
-                setOffsetY(0.12);
-                setRotationDeg(0);
-                setDesignTier('medium');
-                setDesignScale(0.85);
+                updateActiveLayer((l) => ({
+                  ...l,
+                  x: 0,
+                  y: 0.12,
+                  rotationDeg: 0,
+                  tier: 'medium',
+                  scale: 0.85,
+                }));
               }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-purple-500/25 bg-[#070812] px-2.5 py-1 text-[11px] font-medium text-sky-300 hover:border-sky-400 cursor-pointer"
             >
@@ -584,8 +876,8 @@ export function TshirtPocStudio({ initialGarment = 'tshirt' }: { initialGarment?
                 min={-0.65}
                 max={0.65}
                 step={0.05}
-                value={offsetX}
-                onChange={(e) => setOffsetX(parseFloat(e.target.value))}
+                value={activeLayer?.x ?? 0}
+                onChange={(e) => updateActiveLayer((l) => ({ ...l, x: parseFloat(e.target.value) }))}
                 className="w-full accent-violet-500"
               />
             </label>
@@ -596,22 +888,22 @@ export function TshirtPocStudio({ initialGarment = 'tshirt' }: { initialGarment?
                 min={-0.65}
                 max={0.65}
                 step={0.05}
-                value={offsetY}
-                onChange={(e) => setOffsetY(parseFloat(e.target.value))}
+                value={activeLayer?.y ?? 0.12}
+                onChange={(e) => updateActiveLayer((l) => ({ ...l, y: parseFloat(e.target.value) }))}
                 className="w-full accent-violet-500"
               />
             </label>
             <label className="block">
               <span className="block text-xs text-slate-400 mb-1">
-                {t('rotation')} ({rotationDeg}°)
+                {t('rotation')} ({activeLayer?.rotationDeg ?? 0}°)
               </span>
               <input
                 type="range"
                 min={-180}
                 max={180}
                 step={5}
-                value={rotationDeg}
-                onChange={(e) => setRotationDeg(parseInt(e.target.value, 10))}
+                value={activeLayer?.rotationDeg ?? 0}
+                onChange={(e) => updateActiveLayer((l) => ({ ...l, rotationDeg: parseInt(e.target.value, 10) }))}
                 className="w-full accent-sky-400"
               />
             </label>

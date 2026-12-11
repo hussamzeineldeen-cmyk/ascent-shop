@@ -1,11 +1,31 @@
+export type GarmentCategoryId =
+  | 'summer'
+  | 'winter'
+  | 'football'
+  | 'basketball'
+  | 'caps'
+  | 'accessories';
+
 export type GarmentTypeId =
   | 'tshirt'
-  | 'hoodie'
   | 'polo'
+  | 'tank_top'
+  | 'shorts'
+  | 'hoodie'
+  | 'sweatshirt'
+  | 'knit_sweater'
   | 'longsleeve'
   | 'shirt'
   | 'jacket'
+  | 'puffer_jacket'
+  | 'overcoat'
+  | 'football_jersey'
+  | 'basketball_jersey'
   | 'cap'
+  | 'snapback_cap'
+  | 'beanie'
+  | 'lighter'
+  | 'glass'
   | 'tote'
   | 'mug';
 
@@ -22,7 +42,9 @@ export type PrintSurfaceMode =
   | 'pique'
   | 'poplin'
   | 'ripstop'
-  | 'ceramic';
+  | 'ceramic'
+  | 'metal'
+  | 'glass';
 
 export type GarmentModelFormat = 'procedural_loft_v1' | 'glb_v1';
 
@@ -47,6 +69,7 @@ export interface CameraPresetPose {
 
 export interface GarmentModelDefinition {
   id: GarmentTypeId;
+  category: GarmentCategoryId;
   modelFormat: GarmentModelFormat;
   glbUrl?: string;
   surfaceMode: PrintSurfaceMode;

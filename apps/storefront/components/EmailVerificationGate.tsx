@@ -9,6 +9,8 @@ export function EmailVerificationGate() {
   const t = useTranslations('auth');
   const router = useRouter();
 
+  const [authMode, setAuthMode] = useState<'create' | 'login'>('create');
+  const [fullName, setFullName] = useState('');
   const [step, setStep] = useState<'email' | 'code'>('email');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -106,8 +108,44 @@ export function EmailVerificationGate() {
           {step === 'email' ? t('emailSubtitle') : t('codeSubtitle', { email })}
         </p>
 
+        {step === 'email' && (
+          <div className="mt-5 grid grid-cols-2 gap-1.5 rounded-2xl border border-purple-500/25 bg-[#070812] p-1">
+            {(['create', 'login'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={authMode === mode}
+                onClick={() => setAuthMode(mode)}
+                className={`rounded-xl py-2 text-xs font-semibold uppercase tracking-[0.12em] transition cursor-pointer ${
+                  authMode === mode
+                    ? 'bg-gradient-to-r from-violet-600 to-sky-500 text-white shadow-[0_0_16px_rgba(56,189,248,0.35)]'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {mode === 'create' ? t('createTab') : t('loginTab')}
+              </button>
+            ))}
+          </div>
+        )}
+
         {step === 'email' ? (
-          <form onSubmit={handleSendCode} className="mt-6 space-y-4">
+          <form onSubmit={handleSendCode} className="mt-5 space-y-4">
+            {authMode === 'create' && (
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-slate-300">
+                  {t('fullNameLabel')}
+                </span>
+                <input
+                  type="text"
+                  required
+                  autoComplete="name"
+                  placeholder={t('fullNamePlaceholder')}
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="w-full rounded-xl border border-purple-500/30 bg-[#070812] px-3.5 py-3 text-sm text-white placeholder:text-slate-500"
+                />
+              </label>
+            )}
             <label className="block">
               <span className="mb-1.5 block text-xs font-medium text-slate-300">
                 {t('emailLabel')}

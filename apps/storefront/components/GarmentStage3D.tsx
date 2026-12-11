@@ -13,6 +13,7 @@ import {
   getFabricStiffness,
   resolveRenderProfile,
   SidePrintCanvasRenderer,
+  type FootballTeamKit,
   type GarmentColorId,
   type GarmentLayerVisual,
   type GarmentSizeId,
@@ -32,6 +33,7 @@ interface GarmentStage3DProps {
   windMode: WindMode;
   autoSpin: boolean;
   resetSignal: number;
+  teamKit?: FootballTeamKit | null;
   fallbackLabel: string;
   onDesignTransform?: (delta: { dx: number; dy: number; dRotationDeg: number; dScale?: number }) => void;
 }
@@ -46,6 +48,7 @@ export function GarmentStage3D({
   windMode,
   autoSpin,
   resetSignal,
+  teamKit = null,
   fallbackLabel,
   onDesignTransform,
 }: GarmentStage3DProps) {
@@ -72,11 +75,13 @@ export function GarmentStage3D({
   const windModeRef = useRef(windMode);
   const latestColorRef = useRef(color);
   const latestLayersRef = useRef(layers);
+  const latestTeamKitRef = useRef(teamKit);
 
   autoSpinRef.current = autoSpin;
   windModeRef.current = windMode;
   latestColorRef.current = color;
   latestLayersRef.current = layers;
+  latestTeamKitRef.current = teamKit;
 
   useEffect(() => {
     const def = GARMENT_MODEL_REGISTRY[garment];
@@ -190,6 +195,8 @@ export function GarmentStage3D({
         sideRenderersRef.current?.[side].render(
           latestColorRef.current,
           latestLayersRef.current.filter((l) => l.side === side),
+          undefined,
+          latestTeamKitRef.current,
         );
       });
 
@@ -206,6 +213,8 @@ export function GarmentStage3D({
         renderers[side].render(
           color,
           layers.filter((l) => l.side === side),
+          undefined,
+          teamKit,
         );
       }
     };
@@ -310,7 +319,7 @@ export function GarmentStage3D({
     };
   }, [garment, size, lightingMood]);
 
-  // Re-render print textures in-place when color or layers change without rebuilding geometry
+  // Re-render print textures in-place when color, layers, or teamKit change without rebuilding geometry
   useEffect(() => {
     const renderers = sideRenderersRef.current;
     if (!renderers) return;
@@ -318,9 +327,11 @@ export function GarmentStage3D({
       renderers[side].render(
         color,
         layers.filter((l) => l.side === side),
+        undefined,
+        teamKit,
       );
     }
-  }, [color, layers]);
+  }, [color, layers, teamKit]);
 
   const bgClass =
     lightingMood === 'gallery_daylight'
