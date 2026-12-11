@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { FootballTeamKit } from './football-kits.ts';
 import type {
   GarmentColorId,
   GarmentLayerVisual,
@@ -66,6 +67,10 @@ export function createFabricNormalMap(
         const gy = y % 16;
         nx = 0.5 + (gx === 0 ? 0.2 : gx === 1 ? -0.2 : 0);
         ny = 0.5 + (gy === 0 ? 0.2 : gy === 1 ? -0.2 : 0);
+      } else if (mode === 'metal') {
+        const brush = (Math.sin(y * 19.7) * 43758.5453) % 1;
+        nx = 0.5 + (brush - 0.5) * 0.08;
+        ny = 0.5;
       }
       data[idx] = Math.max(0, Math.min(255, Math.round(nx * 255)));
       data[idx + 1] = Math.max(0, Math.min(255, Math.round(ny * 255)));
@@ -73,7 +78,7 @@ export function createFabricNormalMap(
       data[idx + 3] = 255;
     }
   }
-  return makeNormalDataTexture(data, size, mode === 'ceramic' ? 4 : 12);
+  return makeNormalDataTexture(data, size, mode === 'ceramic' || mode === 'glass' ? 4 : 12);
 }
 
 export function createContactShadowTexture(): THREE.CanvasTexture {
@@ -107,8 +112,9 @@ function drawProceduralEmblem(
   size: number,
   layer: GarmentLayerVisual,
   clothColor: GarmentColorId,
+  inkOverride?: string,
 ) {
-  const ink = clothColor === 'white' ? '#141518' : '#F5F4EE';
+  const ink = inkOverride || (clothColor === 'white' ? '#141518' : '#F5F4EE');
   const gold = '#D4AF37';
   const cx = size * 0.5;
   const cy = size * 0.5;
@@ -203,13 +209,26 @@ export class SidePrintCanvasRenderer {
     clothColor: GarmentColorId,
     layers: GarmentLayerVisual[],
     customBaseHex?: string,
+    teamKit?: FootballTeamKit | null,
   ): void {
     const { ctx, canvas } = this;
     const w = canvas.width;
     const h = canvas.height;
 
-    ctx.fillStyle = customBaseHex || FABRIC_BASE_HEX[clothColor];
+    ctx.fillStyle = teamKit?.primaryHex || customBaseHex || FABRIC_BASE_HEX[clothColor];
     ctx.fillRect(0, 0, w, h);
+
+    if (teamKit) {
+      ctx.save();
+      ctx.fillStyle = teamKit.accentHex;
+      ctx.globalAlpha = 0.22;
+      const stripeW = w * 0.09;
+      ctx.fillRect(w * 0.16, 0, stripeW, h);
+      ctx.fillRect(w * 0.75, 0, stripeW, h);
+      ctx.globalAlpha = 0.9;
+      ctx.fillRect(0, h * 0.04, w, h * 0.025);
+      ctx.restore();
+    }
 
     for (const layer of layers) {
       const cx = w * 0.5 + layer.x * (w * 0.28);
@@ -236,7 +255,7 @@ export class SidePrintCanvasRenderer {
         tmp.height = 256;
         const tCtx = tmp.getContext('2d');
         if (tCtx) {
-          drawProceduralEmblem(tCtx, 256, layer, clothColor);
+          drawProceduralEmblem(tCtx, 256, layer, clothColor, teamKit?.textHex);
           ctx.drawImage(tmp, -drawSize / 2, -drawSize / 2, drawSize, drawSize);
         }
       }
